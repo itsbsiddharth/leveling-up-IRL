@@ -1,6 +1,5 @@
 import React from 'react';
 import PageTransition from '@/components/layout/PageTransition';
-import Navbar from '@/components/layout/Navbar';
 import TimerControl from '@/components/timer/TimerControl';
 
 const Timer = () => {
@@ -39,7 +38,6 @@ const Timer = () => {
           <TimerControl />
         </div>
       </div>
-      <Navbar />
     </PageTransition>
   );
 };

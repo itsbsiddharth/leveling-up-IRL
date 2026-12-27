@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
 interface ProfileSetupData {
@@ -40,11 +41,6 @@ interface QuestAddedData {
 }
 
 interface PopupContextType {
-  // Welcome & Login Popups
-  isWelcomePopupVisible: boolean;
-  setWelcomePopupVisible: (visible: boolean) => void;
-  isLoginPopupVisible: boolean;
-  setLoginPopupVisible: (visible: boolean) => void;
   
   // Profile Setup Popup
   isProfileSetupVisible: boolean;
@@ -81,10 +77,6 @@ interface PopupContextType {
 }
 
 const PopupContext = createContext<PopupContextType>({
-  isWelcomePopupVisible: false,
-  setWelcomePopupVisible: () => {},
-  isLoginPopupVisible: false,
-  setLoginPopupVisible: () => {},
   
   isProfileSetupVisible: false,
   setProfileSetupVisible: () => {},
@@ -117,9 +109,6 @@ const PopupContext = createContext<PopupContextType>({
 export const usePopup = () => useContext(PopupContext);
 
 export const PopupProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Welcome & Login Popups
-  const [isWelcomePopupVisible, setWelcomePopupVisible] = useState(false);
-  const [isLoginPopupVisible, setLoginPopupVisible] = useState(false);
   
   // Profile Setup Popup
   const [isProfileSetupVisible, setProfileSetupVisible] = useState(false);
@@ -194,39 +183,16 @@ export const PopupProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }, 3000);
   };
   
-  // Generic notification handlers
-  const showErrorPopup = (title: string, options?: { description?: string; icon?: React.ReactNode }) => {
-    setHpChangeData({
-      visible: true,
-      amount: -5,
-      reason: options?.description || title
-    });
-    
-    // Auto-close after 3 seconds
-    setTimeout(() => {
-      setHpChangeData(prev => ({ ...prev, visible: false }));
-    }, 3000);
+  const showErrorPopup: PopupContextType['showErrorPopup'] = (title, options) => {
+    toast.error(title, options);
   };
-  
-  const showInfoPopup = (title: string, options?: { description?: string; icon?: React.ReactNode }) => {
-    setXpChangeData({
-      visible: true,
-      amount: 0,
-      reason: options?.description || title
-    });
-    
-    // Auto-close after 3 seconds
-    setTimeout(() => {
-      setXpChangeData(prev => ({ ...prev, visible: false }));
-    }, 3000);
+
+  const showInfoPopup: PopupContextType['showInfoPopup'] = (title, options) => {
+    toast.info(title, options);
   };
-  
+
   return (
     <PopupContext.Provider value={{
-      isWelcomePopupVisible,
-      setWelcomePopupVisible,
-      isLoginPopupVisible,
-      setLoginPopupVisible,
       
       isProfileSetupVisible,
       setProfileSetupVisible,

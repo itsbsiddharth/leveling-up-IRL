@@ -565,7 +565,7 @@ const MusicPlayer: React.FC = () => {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isMinimized, setIsMinimized] = useState(false);
-  const [position, setPosition] = useState({ x: window.innerWidth - 350, y: window.innerHeight - 300 });
+  const [position, setPosition] = useState({ x: Math.max(0, window.innerWidth - 350), y: Math.max(0, window.innerHeight - 300) });
   const [size, setSize] = useState({ width: 320, height: isMinimized ? 64 : 200 });
   const [isVisible, setIsVisible] = useState(true);
   
@@ -573,29 +573,7 @@ const MusicPlayer: React.FC = () => {
   const currentTrack = TRACKS[currentTrackIndex];
   const [trackSelectorOpen, setTrackSelectorOpen] = useState(false);
   
-  // Initialize audio
   useEffect(() => {
-    if (!sound) {
-      const track = TRACKS[currentTrackIndex];
-      sound = new Howl({
-        src: [track.path],
-        html5: true,
-        volume: (isMuted ? 0 : volume) / 100,
-        onload: () => {
-          if (sound) {
-            setDuration(sound.duration());
-          }
-        },
-        onend: () => {
-          if (sound) {
-            // Play next track
-            const nextIndex = (currentTrackIndex + 1) % TRACKS.length;
-            setCurrentTrackIndex(nextIndex);
-          }
-        }
-      });
-    }
-    
     return () => {
       if (sound) {
         sound.stop();
@@ -747,38 +725,8 @@ const MusicPlayer: React.FC = () => {
     // Update track index immediately to update UI
     setCurrentTrackIndex(index);
     
-    // Force immediate state update and play
-    if (sound) {
-      sound.stop(); // Stop current track
-    }
-    
-    // Create a new sound instance immediately for quicker feedback
-    const track = TRACKS[index];
-    const newSound = new Howl({
-      src: [track.path],
-      html5: true,
-      volume: (isMuted ? 0 : volume) / 100,
-      autoplay: true, // Auto play the new track
-      onload: () => {
-        setDuration(newSound.duration());
-        setProgress(0);
-      },
-      onend: () => {
-        // Play next track
-        const nextIndex = (index + 1) % TRACKS.length;
-        setCurrentTrackIndex(nextIndex);
-      }
-    });
-    
-    // Replace global sound instance
-    if (sound) {
-      sound.unload();
-    }
-    sound = newSound;
-    
-    // Set playing state to true
     setIsPlaying(true);
-  }, [currentTrackIndex, isMuted, volume]);
+  }, [currentTrackIndex]);
   
   if (!isVisible) return null;
   
@@ -788,7 +736,7 @@ const MusicPlayer: React.FC = () => {
       <Rnd
         className="rnd-player"
         style={{
-          zIndex: 999,
+          zIndex: 45,
           opacity: isVisible ? 1 : 0,
           transition: 'opacity 0.3s ease'
         }}
@@ -893,7 +841,7 @@ const MusicPlayer: React.FC = () => {
     <Rnd
       className="rnd-player"
       style={{
-        zIndex: 999,
+        zIndex: 45,
         opacity: isVisible ? 1 : 0,
         transition: 'opacity 0.3s ease'
       }}

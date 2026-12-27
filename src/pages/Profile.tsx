@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import PageTransition from '@/components/layout/PageTransition';
-import Navbar from '@/components/layout/Navbar';
 import ActivityHeatmap from '@/components/profile/ActivityHeatmap';
 import { useAuth } from '@/context/AuthContext';
 import { useGame } from '@/context/GameContext';
@@ -756,7 +755,6 @@ const Profile = () => {
           )}
         </div>
       </div>
-      <Navbar />
       
       {/* Hard Reset First Confirmation Modal */}
       {isResetModalOpen && (

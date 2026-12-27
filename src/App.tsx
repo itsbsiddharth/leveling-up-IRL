@@ -1,3 +1,4 @@
+import { Toaster as Notifications } from 'sonner';
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -9,7 +10,7 @@ import { PopupProvider, usePopup } from "@/context/PopupContext";
 import { GamePopups } from "@/components/popups/GamePopups";
 import { lazy, Suspense, useState, useEffect, Component, ErrorInfo } from "react";
 import { setPopupContextRef } from "@/utils/popupUtils";
-import MusicPlayer from "@/components/ui/MusicPlayer";
+const MusicPlayer = lazy(() => import("@/components/ui/MusicPlayer"));
 import Background from "@/components/layout/Background";
 
 // Eager load the main page for better initial load
@@ -66,22 +67,16 @@ class ErrorBoundary extends Component<
   }
 }
 
-// Custom loading component for better UX
 const PageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center text-white">
-    <div className="cyber-panel p-4 rounded-lg border border-cyber-blue animate-pulse">
-      <div className="w-24 h-6 bg-cyber-blue/20 rounded-md"></div>
-    </div>
+  <div role="status" className="min-h-screen grid place-items-center text-cyan-200">
+    <span className="motion-safe:animate-pulse">Loading...</span>
   </div>
 );
 
-// Basic fallback component for when the app fails to load
 const AppFallback = () => (
-  <div className="min-h-screen flex items-center justify-center text-white">
-    <div className="cyber-panel p-6 border border-cyber-blue max-w-lg">
-      <h2 className="text-xl font-bold text-cyber-blue mb-4">Loading Application...</h2>
-      <p>If this message persists, please refresh the page.</p>
-    </div>
+  <div role="alert" className="min-h-screen grid place-content-center gap-4 text-center">
+    <h2>Leveling Up IRL could not open this page.</h2>
+    <button className="text-cyan-300 underline" onClick={() => window.location.reload()}>Reload</button>
   </div>
 );
 
@@ -104,23 +99,14 @@ const queryClient = new QueryClient({
   },
 });
 
-// Simple component to guarantee Navbar is rendered
-const NavbarWrapper = () => {
-  return <Navbar />;
-};
-
-// AnimatePresence wrapper component with performance optimizations
 const AnimatedRoutes = () => {
   const location = useLocation();
-  const [isInitialMount, setIsInitialMount] = useState(true);
-  
-  // Disable animations on initial load for faster initial render
+  const [musicOpen, setMusicOpen] = useState(false);
+
   useEffect(() => {
-    if (isInitialMount) {
-      setIsInitialMount(false);
-    }
-  }, [isInitialMount]);
-  
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location.pathname]);
+
   return (
     <>
       <ErrorBoundary>
@@ -172,7 +158,8 @@ const AnimatedRoutes = () => {
       
       {/* Render Navbar separately to ensure it's always visible */}
       <ErrorBoundary>
-        <NavbarWrapper />
+        <Navbar onMusic={() => setMusicOpen(open => !open)} musicOpen={musicOpen} />
+        {musicOpen && <Suspense fallback={null}><MusicPlayer /></Suspense>}
       </ErrorBoundary>
     </>
   );
@@ -193,12 +180,11 @@ const PopupInitializer = ({ children }: { children: React.ReactNode }) => {
 const App = () => {
   // Add debugging tools to window object (development only)
   if (process.env.NODE_ENV === 'development') {
-    // @ts-ignore - Add to window for debugging
-    window.debugTools = {
+    Object.assign(window, { debugTools: {
       checkLeaderboardData,
       addTestLeaderboardEntries,
       getGlobalLeaderboard
-    };
+    } });
     console.log('Debug tools available in console. Try: window.debugTools.checkLeaderboardData()');
   }
 
@@ -211,11 +197,11 @@ const App = () => {
               <PopupProvider>
                 <PopupInitializer>
                   <Toaster />
+                  <Notifications theme="dark" position="top-center" />
                   <GamePopups />
                   <Background />
                   <BrowserRouter>
                     <AnimatedRoutes />
-                    <MusicPlayer />
                   </BrowserRouter>
                 </PopupInitializer>
               </PopupProvider>
