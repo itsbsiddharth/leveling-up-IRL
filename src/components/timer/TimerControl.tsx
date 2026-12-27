@@ -303,7 +303,7 @@ const TimerControl = () => {
                 className="h-4 w-4 text-blue-600 border-gray-700 rounded bg-black/30"
               />
               <label htmlFor="highQuality" className="ml-2 text-sm text-gray-300">
-                Mark as high-quality session (+10% XP)
+                Mark as high-quality session (+50% base XP)
               </label>
             </div>
           )}
@@ -314,6 +314,7 @@ const TimerControl = () => {
             </label>
             <input
               id="manualTime"
+              inputMode="numeric"
               type="text"
               value={manualMinutes}
               onChange={handleManualInputChange}

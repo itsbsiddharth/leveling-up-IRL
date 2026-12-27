@@ -68,9 +68,11 @@ const ActivityLog = () => {
   
   if (todayActivities.length === 0) {
     return (
-      <div className="cyber-panel p-6 rounded-lg text-center">
-        <p className="text-gray-400">No activities logged today.</p>
-        <p className="text-sm text-gray-500 mt-2">Use the timer to track your activities.</p>
+      <div className="cyber-panel p-6 rounded-lg text-center md:min-h-[258px]">
+        <h2 className="text-left text-lg font-semibold">Today's activity</h2>
+        <Clock className="mx-auto mb-4 mt-6 h-10 w-10 text-indigo-300" strokeWidth={1.4} aria-hidden="true" />
+        <p className="font-medium text-slate-200">No sessions yet today</p>
+        <p className="mt-1 text-sm text-slate-400">Finish a timer session to see it here.</p>
       </div>
     );
   }

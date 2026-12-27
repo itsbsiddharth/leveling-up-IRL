@@ -51,7 +51,7 @@ const ProgressBar = ({
       <div className={cn("w-full bg-black/50 rounded-full border border-gray-700", getHeight())}>
         <div 
           className={cn(
-            "rounded-full flex items-center justify-end px-2",
+            "rounded-full flex items-center justify-end",
             getHeight(),
             `bg-gradient-to-r ${getColor()}`,
             getShadow()

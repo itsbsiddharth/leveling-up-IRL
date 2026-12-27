@@ -1,9 +1,8 @@
 import React from 'react';
 import { useGame } from '@/context/GameContext';
-import { getCurrentRank, getNextRank, getProgressToNextRank, levelWithinRank, S_RANK_MAX_LEVEL_XP } from '@/utils/ranks';
+import { getCurrentRank, getNextRank, getProgressToNextRank, levelWithinRank } from '@/utils/ranks';
 import ProgressBar from '@/components/ui/ProgressBar';
-import { AlertTriangle, Heart, Award, Star } from 'lucide-react';
-import { toast } from 'sonner';
+import { AlertTriangle, Heart, Star } from 'lucide-react';
 
 const StatsCard = () => {
   const { stats, completeRecoveryChallenge } = useGame();
@@ -20,17 +19,11 @@ const StatsCard = () => {
     completeRecoveryChallenge(15);
   };
 
-  // Calculate percentage for level progress within the current rank
-  const levelProgress = () => {
-    // Use the existing progress data which has been updated to handle extended levels
-    return {
-      current: progress.current,
-      max: progress.max,
-      percentage: progress.percentage
-    };
-  };
-  
-  const levelProgressData = levelProgress();
+  // Below S rank the rank interval spans five levels. S rank already reports a single level.
+  const levelSize = progress.max / 5;
+  const levelProgressData = nextRank
+    ? { current: progress.current - (level - 1) * levelSize, max: levelSize }
+    : progress;
 
   // Render the level stars for normal ranks (up to level 5)
   const renderLevelStars = () => {
@@ -53,7 +46,7 @@ const StatsCard = () => {
   return (
     <div className="cyber-panel p-6 rounded-lg">
       <div className="flex flex-col">
-        <div className="flex justify-between items-start mb-6">
+        <div className="flex flex-wrap gap-3 justify-between items-start mb-6 [overflow-wrap:anywhere]">
           <div>
             <div className="text-xs text-gray-400 uppercase tracking-wider">Current Rank</div>
             <h2 className={`text-2xl font-semibold ${currentRank.color === 'blue' ? 'cyber-text-glow text-cyber-blue' : currentRank.color === 'purple' ? 'cyber-purple-glow text-cyber-purple' : 'cyber-red-glow text-cyber-red'}`}>
@@ -70,7 +63,7 @@ const StatsCard = () => {
             </div>
           </div>
           
-          <div className="flex flex-col items-end">
+          <div className="flex min-w-0 flex-col items-end">
             <div className="text-xs text-gray-400 uppercase tracking-wider">Total XP</div>
             <div className="text-xl font-semibold text-white">{stats.xp.toLocaleString()}</div>
             <div className="text-xs text-gray-400 mt-1">
@@ -87,7 +80,7 @@ const StatsCard = () => {
               {levelProgressData.current.toLocaleString()}/{levelProgressData.max.toLocaleString()} XP
             </div>
           </div>
-          <ProgressBar 
+          <ProgressBar size="sm"
             value={levelProgressData.current} 
             max={levelProgressData.max} 
             color={isExtendedLevel ? "red" : "yellow"}
@@ -103,7 +96,7 @@ const StatsCard = () => {
                 {progress.current.toLocaleString()}/{progress.max.toLocaleString()} XP
               </div>
             </div>
-            <ProgressBar 
+            <ProgressBar size="sm"
               value={progress.current} 
               max={progress.max} 
               color={currentRank.color}
@@ -133,7 +126,7 @@ const StatsCard = () => {
             </div>
             <div className="text-xs text-gray-400">{stats.hp}/100</div>
           </div>
-          <ProgressBar 
+          <ProgressBar size="sm"
             value={stats.hp} 
             max={100} 
             color={stats.hp > 50 ? 'blue' : stats.hp > 25 ? 'purple' : 'red'}
