@@ -1,46 +1,10 @@
-<div align="center">
+# Grind IRL
 
-<img src="public/og-image.png" alt="Leveling Up IRL" width="640" />
+I wanted my study timer to feel a little more like a game. Finish a study session or a workout and you earn XP. Log a distraction and you lose HP. Recovery brings it back.
 
-# Leveling Up IRL
+![Grind IRL](public/og-image.png)
 
-**Turn real-life productivity into an RPG.**
-Track focused work, earn XP, guard your HP and climb the hunter ranks from E to S.
-
-[Features](#features) · [How it works](#how-it-works) · [Getting started](#getting-started) · [Architecture](#architecture) · [Deployment](#deployment)
-
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
-![Firebase](https://img.shields.io/badge/Firebase-Auth_%7C_Firestore-FFCA28?logo=firebase&logoColor=black)
-
-</div>
-
----
-
-## Overview
-
-Leveling Up IRL (shipped in-app as **Grind IRL**) is a gamified productivity tracker. Every minute you spend
-studying, training or recovering is logged as XP. Time lost to distractions costs HP. Consistency builds streaks,
-and progress moves you through a hunter rank system with a global leaderboard to measure yourself against others.
-
-It is built for students and self-improvers who find ordinary to-do lists and habit trackers easy to ignore.
-
-## Features
-
-| | |
-|---|---|
-| ⏱️ **Activity timer** | Start, pause and log sessions across four categories: Intellectual, Physical, Distractions and Recovery. Time can also be logged manually. |
-| ⚡ **XP and HP** | Productive time earns XP; distractions drain HP; recovery restores it. High-quality sessions earn bonus XP. |
-| 🏅 **Hunter ranks** | Progress from E-Rank to S-Rank, with unlimited levels beyond S-Rank. |
-| 🔥 **Streaks** | Consecutive active days build a streak, with your best streak tracked separately. |
-| 📜 **Quests** | Task management styled as quests, with categories, XP rewards, due dates and notes. |
-| 🏆 **Achievements** | Unlockable milestones with visual badges. |
-| 🌍 **Global leaderboard** | Compare XP and rank with every other hunter. |
-| 📅 **Activity heatmap** | A calendar view of your daily effort on the profile page. |
-| 🎧 **Ambient player** | A draggable, resizable in-app music player with track selection. |
-| 📱 **Responsive** | Designed for both desktop and mobile. |
+Start a timer or add a session manually. You can also set quests, keep a streak and compare ranks on the leaderboard.
 
 ## How it works
 
