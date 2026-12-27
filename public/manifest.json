@@ -1,0 +1,20 @@
+{
+  "short_name": "Leveling Up IRL",
+  "name": "Leveling Up IRL - Productivity App",
+  "icons": [
+    {
+      "src": "/mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ],
+  "start_url": "/?app",
+  "display": "standalone",
+  "theme_color": "#080b16",
+  "background_color": "#080b16"
+}

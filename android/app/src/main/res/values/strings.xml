@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Leveling Up IRL</string>
+    <string name="title_activity_main">Leveling Up IRL</string>
+    <string name="package_name">com.yourcompany.grindirl</string>
+    <string name="custom_url_scheme">com.yourcompany.grindirl</string>
+</resources>

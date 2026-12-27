@@ -1,8 +1,10 @@
-# Grind IRL
+# Leveling Up IRL
 
 I wanted my study timer to feel a little more like a game. Finish a study session or a workout and you earn XP. Log a distraction and you lose HP. Recovery brings it back.
 
-![Grind IRL](public/og-image.png)
+[Open the app](https://grindirl.netlify.app/?app) | [Product overview](https://grindirl.netlify.app/about) | [Leaderboard](https://grindirl.netlify.app/achievements?rankings=1)
+
+![Leveling Up IRL](public/leveling-up.png)
 
 Start a timer or add a session manually. You can also set quests, keep a streak and compare ranks on the leaderboard.
 
@@ -116,7 +118,7 @@ public/             Static assets: images, sounds, music
 | `users/{uid}/userActivities` | Logged sessions: type, minutes, XP/HP change, quality flag | Owner only |
 | `users/{uid}/userQuests` | Quests: title, category, XP value, due date, notes | Owner only |
 | `users/{uid}/userAchievements` | Unlocked achievements | Owner only |
-| `leaderboard/{uid}` | Public summary: name, XP, rank | Signed-in users read; owner writes |
+| `leaderboard/{uid}` | Player summary with name, XP and rank | Signed-in users read; owner writes |
 
 Access is enforced by [`firestore.rules`](firestore.rules).
 
