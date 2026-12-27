@@ -275,7 +275,7 @@ function GameSession({ children, userId }: { children: React.ReactNode; userId?:
   // HP recovery calculation - improved as per design brief
   const getHpForRecovery = (minutes: number) => {
     // Enhanced recovery: 10 HP per 5 minutes (2 HP per minute)
-    let hpGain = Math.floor(minutes / 5 * 10);
+    const hpGain = Math.floor(minutes / 5 * 10);
     
     // Cap recovery at 60 HP per session (30 minutes of recovery)
     return Math.min(hpGain, 60);
@@ -326,7 +326,7 @@ function GameSession({ children, userId }: { children: React.ReactNode; userId?:
     if (!activityToRemove) return;
     
     // Update stats
-    let updatedStats = { ...stats };
+    const updatedStats = { ...stats };
     
     if (activityToRemove.xpGained) {
       updatedStats.xp = Math.max(0, stats.xp - activityToRemove.xpGained);

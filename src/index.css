@@ -99,6 +99,7 @@
   }
   
   .cyber-border::before {
+    pointer-events: none;
     content: '';
     @apply absolute top-0 left-0 w-full h-full;
     background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.1), transparent);
@@ -136,4 +137,33 @@
   .cyber-red-glow {
     text-shadow: 0 0 5px rgba(255, 49, 49, 0.7);
   }
+}
+
+.dashboard {
+  background: radial-gradient(ellipse at top, #192342, #080b16 70%);
+}
+
+.summit {
+  background: linear-gradient(90deg, #0c122b 4%, #101633ed 27%, transparent 65%),
+    url('./assets-summit.svg') right center / cover no-repeat, #121735;
+}
+
+.dashboard .cyber-panel {
+  background: #101628;
+  backdrop-filter: none;
+  border: 1px solid #242e47;
+  border-radius: 1.25rem;
+  box-shadow: none;
+}
+
+.dashboard .cyber-panel::before { display: none; }
+.dashboard .cyber-text-glow { text-shadow: none; }
+
+@media (max-width: 639px) {
+  .summit {
+    background-image: linear-gradient(90deg, #0c122bee, #10163344 75%),
+      url('./assets-summit.svg');
+    background-position: center, 77% center;
+  }
+  .dashboard .cyber-panel { padding: 1rem; }
 }
