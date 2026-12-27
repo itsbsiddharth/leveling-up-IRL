@@ -10,7 +10,10 @@ const TimerControl = () => {
     pauseTimer, 
     resumeTimer, 
     resetTimer, 
-    logActivity 
+    logActivity,
+    getXpForActivity,
+    getHpForWastedTime,
+    getHpForRecovery,
   } = useGame();
   
   const { 
@@ -20,7 +23,7 @@ const TimerControl = () => {
     showErrorPopup 
   } = usePopup();
   
-  const [activeCategory, setActiveCategory] = useState<'intellectual' | 'physical' | 'distractions' | 'recovery'>('intellectual');
+  const [activeCategory, setActiveCategory] = useState<'intellectual' | 'physical' | 'distractions' | 'recovery'>(activeTimer.type ?? 'intellectual');
   const [manualMinutes, setManualMinutes] = useState<string>('');
   const [isHighQuality, setIsHighQuality] = useState<boolean>(false);
   const [displayTime, setDisplayTime] = useState(0);
@@ -62,27 +65,28 @@ const TimerControl = () => {
     }
   };
   
+  const saveSession = (type: typeof activeCategory, minutes: number) => {
+    logActivity(type, minutes, isHighQuality);
+    if (minutes > 720) return; // Await the long-session confirmation.
+    const reason = type + ' activity (' + minutes + ' min)';
+    if (type === 'intellectual' || type === 'physical') {
+      showXpChangePopup(getXpForActivity(minutes, isHighQuality), reason);
+    } else {
+      const change = type === 'distractions' ? -getHpForWastedTime(minutes) : getHpForRecovery(minutes);
+      if (change) showHpChangePopup(change, reason);
+      else showInfoPopup('Session saved', { description: reason });
+    }
+  };
+
   const handleCategoryChange = (category: 'intellectual' | 'physical' | 'distractions' | 'recovery') => {
+    if (category === activeCategory) return;
     // If timer is running, automatically log the current session before changing category
     if (activeTimer.isRunning && activeTimer.type) {
       // Calculate minutes for the current session
       const minutesToLog = Math.max(1, Math.round(displayTime / 60));
       
-      // Log the activity for the current category
-      logActivity(activeTimer.type, minutesToLog, isHighQuality);
-      
-      // Show activity logged popup based on the type
-      if (activeTimer.type === 'intellectual' || activeTimer.type === 'physical') {
-        const xpGained = getXpForActivity(minutesToLog, isHighQuality);
-        showXpChangePopup(xpGained, `${activeTimer.type} activity (${minutesToLog} min)`);
-      } else if (activeTimer.type === 'distractions') {
-        const hpLost = getHpForWastedTime(minutesToLog);
-        showHpChangePopup(-hpLost, `distractions (${minutesToLog} min)`);
-      } else if (activeTimer.type === 'recovery') {
-        const hpGained = getHpForRecovery(minutesToLog);
-        showHpChangePopup(hpGained, `recovery (${minutesToLog} min)`);
-      }
-      
+      saveSession(activeTimer.type, minutesToLog);
+
       // Reset the timer
       resetTimer();
     } else if (activeTimer.elapsedTime > 0) {
@@ -125,71 +129,25 @@ const TimerControl = () => {
   };
   
   const handleLogSession = () => {
-    let minutesToLog = 0;
-    
-    if (manualMinutes && parseInt(manualMinutes) >= 0) {
-      // Use manual input if provided (allow even 0 minutes)
-      minutesToLog = parseInt(manualMinutes);
-    } else if (activeTimer.elapsedTime > 0) {
-      // Use the displayTime value instead of elapsedTime for more accurate timing
-      minutesToLog = Math.max(1, Math.round(displayTime / 60));
-      
-      // If less than 60 seconds, still log it as 1 minute minimum
-      if (displayTime < 60) {
-        minutesToLog = 1;
-      }
-    }
-    
-    // Always allow logging, even for small values
-    if (minutesToLog < 0) {
-      showErrorPopup("Invalid Time Entry", { description: "Please enter a valid time" });
+    const minutesToLog = manualMinutes
+      ? Number(manualMinutes)
+      : activeTimer.elapsedTime > 0 || activeTimer.isRunning
+        ? Math.max(1, Math.round(displayTime / 60))
+        : 0;
+
+    if (!Number.isSafeInteger(minutesToLog) || minutesToLog < 1) {
+      showErrorPopup("Enter at least one minute or start the timer.");
       return;
     }
-    
-    // Log the activity
-    logActivity(activeCategory, minutesToLog, isHighQuality);
-    
-    // Show appropriate popup based on the activity type
-    if (activeCategory === 'intellectual' || activeCategory === 'physical') {
-      const xpGained = getXpForActivity(minutesToLog, isHighQuality);
-      showXpChangePopup(xpGained, `${activeCategory} activity (${minutesToLog} min)`);
-    } else if (activeCategory === 'distractions') {
-      const hpLost = getHpForWastedTime(minutesToLog);
-      showHpChangePopup(-hpLost, `distractions (${minutesToLog} min)`);
-    } else if (activeCategory === 'recovery') {
-      const hpGained = getHpForRecovery(minutesToLog);
-      showHpChangePopup(hpGained, `recovery (${minutesToLog} min)`);
-    }
-    
+
+    saveSession(activeCategory, minutesToLog);
+
     // Reset manual input and high quality flag
     setManualMinutes('');
     setIsHighQuality(false);
     
     // Reset the timer after logging
     resetTimer();
-  };
-  
-  // Helper functions to calculate XP and HP changes
-  const getXpForActivity = (minutes: number, isHighQuality: boolean): number => {
-    // Base XP calculation: 1 XP per minute
-    let xp = minutes;
-    
-    // If high quality, add a 50% bonus
-    if (isHighQuality) {
-      xp = Math.ceil(xp * 1.5);
-    }
-    
-    return xp;
-  };
-  
-  const getHpForWastedTime = (minutes: number): number => {
-    // Lose 1 HP per 5 minutes of distractions, minimum 1 HP
-    return Math.max(1, Math.floor(minutes / 5));
-  };
-  
-  const getHpForRecovery = (minutes: number): number => {
-    // Gain 10 HP per 5 minutes of recovery, minimum 5 HP
-    return Math.max(5, Math.floor(minutes / 5) * 10);
   };
   
   const getCategoryColor = () => {
@@ -218,7 +176,7 @@ const TimerControl = () => {
           <p className="text-sm text-gray-400">Log activities to gain XP or track wasted time</p>
         </div>
         
-        <div className="grid grid-cols-4 gap-2 mb-6">
+        <div className="grid grid-cols-2 min-[500px]:grid-cols-4 gap-2 mb-6">
           <button
             onClick={() => handleCategoryChange('intellectual')}
             className={`p-3 rounded-md transition duration-150 transform hover:scale-105 active:scale-95 ${
