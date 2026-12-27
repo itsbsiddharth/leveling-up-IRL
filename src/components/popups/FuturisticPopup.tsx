@@ -6,30 +6,6 @@ import confetti from 'canvas-confetti';
 // Sound cache implementation for immediate playback
 const soundCache: Record<string, Howl> = {};
 
-// List of common sounds to preload
-const commonSounds = [
-  '/sounds/success.mp3',
-  '/sounds/error.mp3',
-  '/sounds/info.mp3',
-  '/sounds/xp-gain.mp3',
-  '/sounds/hp-change.mp3',
-  '/sounds/level-up.mp3',
-  '/sounds/quest-complete.mp3',
-  '/sounds/quest-added.mp3',
-  '/sounds/welcome.mp3'
-];
-
-// Preload common sounds
-commonSounds.forEach(sound => {
-  if (!soundCache[sound]) {
-    soundCache[sound] = new Howl({
-      src: [sound],
-      preload: true,
-      volume: 0.5
-    });
-  }
-});
-
 interface FuturisticPopupProps {
   visible: boolean;
   title: string;

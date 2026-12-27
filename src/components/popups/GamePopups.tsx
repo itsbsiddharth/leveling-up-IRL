@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { FuturisticPopup, ProfileSetupPopup } from '@/components/popups';
 import { usePopup } from '@/context/PopupContext';
 import { useAuth } from '@/context/AuthContext';
-import { Button } from '@/components/ui/button';
-import { FaGoogle } from 'react-icons/fa';
 
 /**
  * Component that manages all game-related popups in the app
@@ -11,19 +9,9 @@ import { FaGoogle } from 'react-icons/fa';
  */
 export function GamePopups() {
   const { 
-    // Welcome & Login
-    isWelcomePopupVisible, 
-    setWelcomePopupVisible,
-    isLoginPopupVisible,
-    setLoginPopupVisible,
-    
     // Profile Setup
     isProfileSetupVisible,
     setProfileSetupVisible,
-    onProfileSetupComplete,
-    profileSetupData,
-    setProfileSetupData,
-    
     // XP & HP
     xpChangeData,
     setXpChangeData,
@@ -41,109 +29,18 @@ export function GamePopups() {
     setQuestAddedData,
   } = usePopup();
   
-  const { currentUser, signInWithGoogleAuth, isLoading: authLoading } = useAuth();
-  const [hasSeenWelcome, setHasSeenWelcome] = useState(() => {
-    // Check localStorage to see if user has dismissed welcome popup before
-    return localStorage.getItem('hasSeenWelcome') === 'true';
-  });
-  const [isAuthenticating, setIsAuthenticating] = useState(false);
-  
-  // Show welcome popup on first load for non-logged in users
+  const { currentUser, isLoading } = useAuth();
+  const promptedUser = useRef<string>();
+
   useEffect(() => {
-    // Only show welcome popup if user hasn't seen it before and isn't logged in
-    if (!currentUser && !hasSeenWelcome && !isWelcomePopupVisible) {
-      // Slight delay to ensure app is fully loaded
-      const timer = setTimeout(() => {
-        setWelcomePopupVisible(true);
-      }, 1000);
-      
-      return () => clearTimeout(timer);
+    if (!isLoading && currentUser && !currentUser.name && promptedUser.current !== currentUser.id) {
+      promptedUser.current = currentUser.id;
+      setProfileSetupVisible(true);
     }
-  }, [currentUser, hasSeenWelcome, isWelcomePopupVisible, setWelcomePopupVisible]);
-  
-  // Show profile setup popup if user is logged in for the first time
-  // We'll check if the user is logged in but doesn't have a name as indicator of first login
-  useEffect(() => {
-    if (currentUser && !currentUser.name && !isProfileSetupVisible) {
-      const timer = setTimeout(() => {
-        setProfileSetupVisible(true);
-      }, 1000);
-      
-      return () => clearTimeout(timer);
-    }
-  }, [currentUser, isProfileSetupVisible, setProfileSetupVisible]);
-  
-  // Function to handle continuing as guest
-  const handleContinueAsGuest = () => {
-    setWelcomePopupVisible(false);
-    // Set the flag in localStorage so we don't show welcome again
-    localStorage.setItem('hasSeenWelcome', 'true');
-    setHasSeenWelcome(true);
-  };
-  
-  // Function to handle Google sign-in
-  const handleGoogleSignIn = async () => {
-    try {
-      setIsAuthenticating(true);
-      await signInWithGoogleAuth();
-      setWelcomePopupVisible(false);
-      // We set hasSeenWelcome here too since they're now logged in
-      localStorage.setItem('hasSeenWelcome', 'true');
-      setHasSeenWelcome(true);
-    } catch (error) {
-      console.error('Failed to sign in with Google:', error);
-    } finally {
-      setIsAuthenticating(false);
-    }
-  };
-  
-  // Function to handle close of welcome popup
-  const handleWelcomeClose = () => {
-    setWelcomePopupVisible(false);
-    // Set the flag in localStorage so we don't show welcome again
-    localStorage.setItem('hasSeenWelcome', 'true');
-    setHasSeenWelcome(true);
-  };
-  
+  }, [currentUser, isLoading, setProfileSetupVisible]);
+
   return (
     <>
-      {/* Welcome Popup - Shows when users first visit the site */}
-      <FuturisticPopup
-        visible={isWelcomePopupVisible}
-        title="Welcome to Grindirl!"
-        subtitle="Begin your productivity journey"
-        content={
-          <>
-            <p className="text-gray-300 mb-6">
-              Track activities, level up, and maximize your potential in this gamified productivity app.
-            </p>
-            
-            <div className="flex flex-col space-y-4">
-              <Button 
-                onClick={handleGoogleSignIn}
-                disabled={isAuthenticating || authLoading}
-                className="w-full bg-cyber-purple hover:bg-purple-700 text-white p-3 rounded-md flex items-center justify-center gap-2"
-              >
-                <FaGoogle />
-                {isAuthenticating ? 'Signing in...' : 'Sign In with Google'}
-              </Button>
-              <Button 
-                onClick={handleContinueAsGuest}
-                variant="outline"
-                disabled={isAuthenticating || authLoading}
-                className="w-full border-cyber-blue text-cyber-blue hover:bg-cyber-blue/20 p-3 rounded-md"
-              >
-                Continue as Guest
-              </Button>
-            </div>
-          </>
-        }
-        onClose={handleWelcomeClose}
-        autoCloseDelay={0} // Don't auto-close this one
-        soundPath="/sounds/welcome.mp3"
-        backgroundImage="/images/swirling-bg.gif"
-      />
-      
       {/* Profile Setup Popup - Shows when users log in for the first time */}
       <ProfileSetupPopup 
         visible={isProfileSetupVisible}

@@ -8,16 +8,13 @@ import { Howl } from 'howler';
 import { FuturisticPopup } from './FuturisticPopup';
 import { FaUser, FaUpload, FaCheck } from 'react-icons/fa';
 
-// Sound effects
-const inputSound = new Howl({
-  src: ['/sounds/input-click.mp3'], 
-  volume: 0.3,
-});
+let inputSound: Howl | undefined;
+let confirmSound: Howl | undefined;
 
-const confirmSound = new Howl({
-  src: ['/sounds/profile-confirm.mp3'],
-  volume: 0.5,
-});
+function playInputSound() {
+  inputSound ??= new Howl({ src: ['/sounds/input-click.mp3'], volume: 0.3 });
+  inputSound.play();
+}
 
 interface ProfileSetupPopupProps {
   visible: boolean;
@@ -46,7 +43,7 @@ export default function ProfileSetupPopup({ visible, onClose }: ProfileSetupPopu
   
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     setError(null);
-    inputSound.play();
+    playInputSound();
     
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -76,7 +73,7 @@ export default function ProfileSetupPopup({ visible, onClose }: ProfileSetupPopu
   
   const handleUsernameChange = (e: ChangeEvent<HTMLInputElement>) => {
     setUsername(e.target.value);
-    inputSound.play();
+    playInputSound();
   };
   
   const handleSubmit = async () => {
@@ -102,6 +99,7 @@ export default function ProfileSetupPopup({ visible, onClose }: ProfileSetupPopu
       }
       
       // Play confirmation sound
+      confirmSound ??= new Howl({ src: ['/sounds/profile-confirm.mp3'], volume: 0.5 });
       confirmSound.play();
       
       // Notify parent component that setup is complete
