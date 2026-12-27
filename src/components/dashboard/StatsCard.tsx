@@ -44,7 +44,7 @@ const StatsCard = () => {
   };
 
   return (
-    <div className="cyber-panel p-6 rounded-lg">
+    <div className="cyber-panel p-5 rounded-lg">
       <div className="flex flex-col">
         <div className="flex flex-wrap gap-3 justify-between items-start mb-6 [overflow-wrap:anywhere]">
           <div>
@@ -67,7 +67,7 @@ const StatsCard = () => {
             <div className="text-xs text-gray-400 uppercase tracking-wider">Total XP</div>
             <div className="text-xl font-semibold text-white">{stats.xp.toLocaleString()}</div>
             <div className="text-xs text-gray-400 mt-1">
-              Streak: <span className="text-yellow-400">{stats.streak} days</span>
+              Streak: <span className="text-yellow-400">{stats.streak} {stats.streak === 1 ? 'day' : 'days'}</span>
             </div>
           </div>
         </div>

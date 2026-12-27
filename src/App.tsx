@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { GameProvider } from "@/context/GameContext";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import Landing from './pages/Landing';
 import { PopupProvider, usePopup } from "@/context/PopupContext";
 import { GamePopups } from "@/components/popups/GamePopups";
 import { lazy, Suspense, useState, useEffect, Component, ErrorInfo } from "react";
@@ -16,10 +17,6 @@ import Background from "@/components/layout/Background";
 // Eager load the main page for better initial load
 import Index from "./pages/Index";
 import Navbar from "./components/layout/Navbar";
-
-// Add imports for debugging utilities
-import { checkLeaderboardData, addTestLeaderboardEntries } from '@/utils/testUtils';
-import { getGlobalLeaderboard } from './firebase/leaderboardService';
 
 // Error boundary component to catch rendering errors
 class ErrorBoundary extends Component<
@@ -102,13 +99,36 @@ const queryClient = new QueryClient({
 const AnimatedRoutes = () => {
   const location = useLocation();
   const [musicOpen, setMusicOpen] = useState(false);
+  const { currentUser } = useAuth();
+  const [firstVisit] = useState(() => {
+    if (location.pathname !== '/' || location.search || location.hash ||
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.location.hostname === 'localhost' && 'Capacitor' in window) return false;
+    try {
+      return !localStorage.getItem('leveling-up:played') &&
+        !sessionStorage.getItem('grindirl:guest:progress') &&
+        !Object.keys(localStorage).some(key => key.startsWith('grindirl-quests-'));
+    } catch { return false; }
+  });
+  const [entered, setEntered] = useState(false);
+  const landing = location.pathname === '/about' ||
+    (firstVisit && !entered && !currentUser && location.pathname === '/' && !location.search);
+
+  useEffect(() => {
+    if (landing) return;
+    setEntered(true);
+    try { localStorage.setItem('leveling-up:played', '1'); } catch { /* Session only */ }
+  }, [landing]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [location.pathname]);
 
+  if (landing) return <Landing />;
+
   return (
     <>
+      <Background />
       <ErrorBoundary>
         <AnimatePresence mode="wait" initial={false}>
           <Routes location={location} key={location.pathname}>
@@ -178,16 +198,6 @@ const PopupInitializer = ({ children }: { children: React.ReactNode }) => {
 };
 
 const App = () => {
-  // Add debugging tools to window object (development only)
-  if (process.env.NODE_ENV === 'development') {
-    Object.assign(window, { debugTools: {
-      checkLeaderboardData,
-      addTestLeaderboardEntries,
-      getGlobalLeaderboard
-    } });
-    console.log('Debug tools available in console. Try: window.debugTools.checkLeaderboardData()');
-  }
-
   return (
     <ErrorBoundary fallback={<AppFallback />}>
       <QueryClientProvider client={queryClient}>
@@ -199,7 +209,6 @@ const App = () => {
                   <Toaster />
                   <Notifications theme="dark" position="top-center" />
                   <GamePopups />
-                  <Background />
                   <BrowserRouter>
                     <AnimatedRoutes />
                   </BrowserRouter>

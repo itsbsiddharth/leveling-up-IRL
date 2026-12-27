@@ -26,7 +26,9 @@ const TimerControl = () => {
   const [activeCategory, setActiveCategory] = useState<'intellectual' | 'physical' | 'distractions' | 'recovery'>(activeTimer.type ?? 'intellectual');
   const [manualMinutes, setManualMinutes] = useState<string>('');
   const [isHighQuality, setIsHighQuality] = useState<boolean>(false);
-  const [displayTime, setDisplayTime] = useState(0);
+  const elapsedSeconds = () => Math.floor((activeTimer.elapsedTime +
+    (activeTimer.isRunning && activeTimer.startTime ? Date.now() - activeTimer.startTime : 0)) / 1000);
+  const [displayTime, setDisplayTime] = useState(elapsedSeconds);
   
   // Update the display time every 100ms when the timer is running
   useEffect(() => {
@@ -78,48 +80,8 @@ const TimerControl = () => {
     }
   };
 
-  const handleCategoryChange = (category: 'intellectual' | 'physical' | 'distractions' | 'recovery') => {
-    if (category === activeCategory) return;
-    // If timer is running, automatically log the current session before changing category
-    if (activeTimer.isRunning && activeTimer.type) {
-      // Calculate minutes for the current session
-      const minutesToLog = Math.max(1, Math.round(displayTime / 60));
-      
-      saveSession(activeTimer.type, minutesToLog);
+  const started = activeTimer.isRunning || activeTimer.elapsedTime > 0;
 
-      // Reset the timer
-      resetTimer();
-    } else if (activeTimer.elapsedTime > 0) {
-      // If timer is not running but has elapsed time, just reset it
-      resetTimer();
-      showInfoPopup("Timer reset", { description: "Activity category changed" });
-    }
-    
-    // Change the category immediately
-    setActiveCategory(category);
-    
-    // Reset high quality flag when changing categories
-    if (category === 'distractions' || category === 'recovery') {
-      setIsHighQuality(false);
-    }
-  };
-  
-  const handleStartTimer = () => {
-    startTimer(activeCategory);
-  };
-  
-  const handlePauseTimer = () => {
-    pauseTimer();
-  };
-  
-  const handleResumeTimer = () => {
-    resumeTimer();
-  };
-  
-  const handleResetTimer = () => {
-    resetTimer();
-  };
-  
   const handleManualInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     // Only allow numbers
@@ -129,10 +91,10 @@ const TimerControl = () => {
   };
   
   const handleLogSession = () => {
-    const minutesToLog = manualMinutes
+    const minutesToLog = !started && manualMinutes
       ? Number(manualMinutes)
-      : activeTimer.elapsedTime > 0 || activeTimer.isRunning
-        ? Math.max(1, Math.round(displayTime / 60))
+      : started
+        ? Math.max(1, Math.round(elapsedSeconds() / 60))
         : 0;
 
     if (!Number.isSafeInteger(minutesToLog) || minutesToLog < 1) {
@@ -150,192 +112,60 @@ const TimerControl = () => {
     resetTimer();
   };
   
-  const getCategoryColor = () => {
-    switch (activeCategory) {
-      case 'intellectual': return 'text-cyber-blue border-cyber-blue';
-      case 'physical': return 'text-cyber-purple border-cyber-purple';
-      case 'distractions': return 'text-cyber-red border-cyber-red';
-      case 'recovery': return 'text-green-400 border-green-400';
-    }
-  };
-  
-  const getCategoryIcon = () => {
-    switch (activeCategory) {
-      case 'intellectual': return <BookOpen className="w-5 h-5" />;
-      case 'physical': return <Dumbbell className="w-5 h-5" />;
-      case 'distractions': return <Clock className="w-5 h-5" />;
-      case 'recovery': return <Heart className="w-5 h-5" />;
-    }
-  };
-  
+  const categories = [
+    { type: 'intellectual', label: 'Intellectual', icon: BookOpen, reward: '+1 XP / min' },
+    { type: 'physical', label: 'Physical', icon: Dumbbell, reward: '+1 XP / min' },
+    { type: 'distractions', label: 'Distractions', icon: Clock, reward: '-1 HP / 5 min' },
+    { type: 'recovery', label: 'Recovery', icon: Heart, reward: '+2 HP / min' },
+  ] as const;
+
   return (
-    <div className="cyber-panel p-6 rounded-lg">
-      <div className="mb-6">
-        <div className="text-center mb-4">
-          <h2 className="text-xl font-semibold text-white">Track Your Time</h2>
-          <p className="text-sm text-gray-400">Log activities to gain XP or track wasted time</p>
-        </div>
-        
-        <div className="grid grid-cols-2 min-[500px]:grid-cols-4 gap-2 mb-6">
-          <button
-            onClick={() => handleCategoryChange('intellectual')}
-            className={`p-3 rounded-md transition duration-150 transform hover:scale-105 active:scale-95 ${
-              activeCategory === 'intellectual' 
-                ? 'cyber-panel border-cyber-blue text-cyber-blue shadow-sm shadow-cyber-blue/30'
-                : 'bg-gray-800/90 text-gray-400 hover:bg-gray-700 hover:text-gray-200'
-            }`}
-          >
-            <div className="flex flex-col items-center">
-              <BookOpen className="w-5 h-5 mb-1" />
-              <div className="text-xs font-medium">Intellectual</div>
-            </div>
+    <section className="cyber-panel p-5 font-sans">
+      <div className="grid grid-cols-2 gap-2">
+        {categories.map(({type, label, icon: Icon, reward}) => (
+          <button key={type} disabled={started} aria-pressed={activeCategory === type}
+            onClick={() => {
+              setActiveCategory(type);
+              if (type === 'recovery' || type === 'distractions') setIsHighQuality(false);
+            }}
+            className="rounded-xl border border-slate-700 p-3 text-sm text-slate-200 aria-pressed:border-cyan-300 aria-pressed:bg-cyan-300/10 aria-pressed:text-cyan-200 enabled:hover:border-cyan-300">
+            <Icon className="mx-auto mb-1" size={19} />
+            {label}
+            <span className="block text-xs text-slate-400">{reward}</span>
           </button>
-          
-          <button
-            onClick={() => handleCategoryChange('physical')}
-            className={`p-3 rounded-md transition duration-150 transform hover:scale-105 active:scale-95 ${
-              activeCategory === 'physical' 
-                ? 'cyber-panel border-cyber-purple text-cyber-purple shadow-sm shadow-cyber-purple/30'
-                : 'bg-gray-800/90 text-gray-400 hover:bg-gray-700 hover:text-gray-200'
-            }`}
-          >
-            <div className="flex flex-col items-center">
-              <Dumbbell className="w-5 h-5 mb-1" />
-              <div className="text-xs font-medium">Physical</div>
-            </div>
+        ))}
+      </div>
+      <div className="my-5 text-center">
+        <output className="font-mono text-4xl tabular-nums text-white" role="timer">{formatTime(displayTime)}</output>
+        <div className="mt-4 flex justify-center gap-3">
+          <button disabled={Boolean(manualMinutes)}
+            onClick={() => activeTimer.isRunning ? pauseTimer() : started ? resumeTimer() : startTimer(activeCategory)}
+            className="flex items-center gap-2 rounded-xl bg-cyan-200 px-5 py-3 font-semibold text-slate-950 disabled:opacity-50">
+            {activeTimer.isRunning ? <Pause size={16} /> : <Play size={16} />}
+            {activeTimer.isRunning ? 'Pause' : started ? 'Resume' : 'Start timer'}
           </button>
-          
-          <button
-            onClick={() => handleCategoryChange('distractions')}
-            className={`p-3 rounded-md transition duration-150 transform hover:scale-105 active:scale-95 ${
-              activeCategory === 'distractions' 
-                ? 'cyber-panel border-cyber-red text-cyber-red shadow-sm shadow-cyber-red/30'
-                : 'bg-gray-800/90 text-gray-400 hover:bg-gray-700 hover:text-gray-200'
-            }`}
-          >
-            <div className="flex flex-col items-center">
-              <Clock className="w-5 h-5 mb-1" />
-              <div className="text-xs font-medium">Distractions</div>
-            </div>
-          </button>
-          
-          <button
-            onClick={() => handleCategoryChange('recovery')}
-            className={`p-3 rounded-md transition duration-150 transform hover:scale-105 active:scale-95 ${
-              activeCategory === 'recovery' 
-                ? 'cyber-panel border-green-400 text-green-400 shadow-sm shadow-green-400/30'
-                : 'bg-gray-800/90 text-gray-400 hover:bg-gray-700 hover:text-gray-200'
-            }`}
-          >
-            <div className="flex flex-col items-center">
-              <Heart className="w-5 h-5 mb-1" />
-              <div className="text-xs font-medium">Recovery</div>
-            </div>
-          </button>
-        </div>
-        
-        <div className="text-center mb-8">
-          <div className={`text-4xl font-mono cyber-text-glow ${
-            activeCategory === 'intellectual' ? 'text-cyber-blue' :
-            activeCategory === 'physical' ? 'text-cyber-purple' :
-            activeCategory === 'distractions' ? 'text-cyber-red' : 'text-green-400'
-          }`}>
-            {formatTime(displayTime)}
-          </div>
-        </div>
-        
-        <div className="flex justify-center space-x-4 mb-8">
-          {!activeTimer.isRunning ? (
-            <>
-              <button
-                onClick={activeTimer.elapsedTime > 0 ? handleResumeTimer : handleStartTimer}
-                className={`cyber-panel p-3 rounded-full w-12 h-12 flex items-center justify-center ${
-                  activeCategory === 'intellectual' ? 'text-cyber-blue border-cyber-blue/50 hover:border-cyber-blue' :
-                  activeCategory === 'physical' ? 'text-cyber-purple border-cyber-purple/50 hover:border-cyber-purple' :
-                  activeCategory === 'distractions' ? 'text-cyber-red border-cyber-red/50 hover:border-cyber-red' :
-                  'text-green-400 border-green-400/50 hover:border-green-400'
-                }`}
-              >
-                <Play className="w-6 h-6" />
-              </button>
-              
-              {activeTimer.elapsedTime > 0 && (
-                <button
-                  onClick={handleResetTimer}
-                  className="cyber-panel p-3 rounded-full w-12 h-12 flex items-center justify-center text-gray-400 border-gray-700 hover:border-gray-500"
-                >
-                  <RotateCcw className="w-6 h-6" />
-                </button>
-              )}
-            </>
-          ) : (
-            <>
-              <button
-                onClick={handlePauseTimer}
-                className={`cyber-panel p-3 rounded-full w-12 h-12 flex items-center justify-center ${
-                  activeCategory === 'intellectual' ? 'text-cyber-blue border-cyber-blue/50 hover:border-cyber-blue' :
-                  activeCategory === 'physical' ? 'text-cyber-purple border-cyber-purple/50 hover:border-cyber-purple' :
-                  activeCategory === 'distractions' ? 'text-cyber-red border-cyber-red/50 hover:border-cyber-red' :
-                  'text-green-400 border-green-400/50 hover:border-green-400'
-                }`}
-              >
-                <Pause className="w-6 h-6" />
-              </button>
-              
-              <button
-                onClick={handleResetTimer}
-                className="cyber-panel p-3 rounded-full w-12 h-12 flex items-center justify-center text-gray-400 border-gray-700 hover:border-gray-500"
-              >
-                <RotateCcw className="w-6 h-6" />
-              </button>
-            </>
-          )}
-        </div>
-        
-        <div className="space-y-4">
-          {(activeCategory === 'intellectual' || activeCategory === 'physical') && (
-            <div className="flex items-center">
-              <input
-                id="highQuality"
-                type="checkbox"
-                checked={isHighQuality}
-                onChange={() => setIsHighQuality(!isHighQuality)}
-                className="h-4 w-4 text-blue-600 border-gray-700 rounded bg-black/30"
-              />
-              <label htmlFor="highQuality" className="ml-2 text-sm text-gray-300">
-                Mark as high-quality session (+50% base XP)
-              </label>
-            </div>
-          )}
-          
-          <div>
-            <label htmlFor="manualTime" className="block text-sm text-gray-400 mb-1">
-              Or enter time manually (minutes)
-            </label>
-            <input
-              id="manualTime"
-              inputMode="numeric"
-              type="text"
-              value={manualMinutes}
-              onChange={handleManualInputChange}
-              placeholder="e.g. 30"
-              className="w-full p-2 bg-black/30 border border-gray-700 rounded-md text-white"
-            />
-          </div>
-          
-          <button
-            onClick={handleLogSession}
-            className={`w-full cyber-panel py-3 px-4 rounded-md flex items-center justify-center space-x-2 ${getCategoryColor()}`}
-          >
-            <Save className="w-5 h-5" />
-            <span className="flex items-center">
-              {getCategoryIcon()}
-              <span className="ml-2">Log Session</span>
-            </span>
-          </button>
+          {started && <button onClick={resetTimer} className="flex items-center gap-2 p-2 text-slate-300">
+            <RotateCcw size={16} /> Reset
+          </button>}
         </div>
       </div>
-    </div>
+      <div className="space-y-4 border-t border-slate-700 pt-4 text-sm">
+        {started ? <p className="text-slate-300">Log or reset this session to switch activities.</p> :
+          <label className="block text-slate-300">Or enter time manually (minutes)
+            <input inputMode="numeric" type="text" value={manualMinutes} onChange={handleManualInputChange}
+              placeholder="e.g. 30" className="cyber-input mt-2" />
+          </label>}
+        {(activeCategory === 'intellectual' || activeCategory === 'physical') && (
+          <label className="flex items-center gap-2 text-slate-300">
+            <input type="checkbox" checked={isHighQuality} onChange={() => setIsHighQuality(!isHighQuality)} />
+            High-quality session (+50% base XP)
+          </label>
+        )}
+        <button onClick={handleLogSession} className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-300/40 bg-cyan-300/10 py-3 font-semibold text-cyan-200 hover:bg-cyan-300/20">
+          <Save size={16} /> Log Session
+        </button>
+      </div>
+    </section>
   );
 };
 

@@ -22,12 +22,56 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { checkLeaderboardData, addTestLeaderboardEntries } from '@/utils/testUtils';
-import { getUserData, updateLeaderboardEntry } from '@/firebase/userService';
-import { getGlobalLeaderboard } from '@/firebase/leaderboardService';
-import { collection, doc, getDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { COLLECTIONS } from '@/firebase/schema';
+
+function PublicNickname({ uid }: { uid: string }) {
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(true);
+  useEffect(() => {
+    let active = true;
+    getDoc(doc(db, COLLECTIONS.LEADERBOARD, uid)).then(snapshot => {
+      if (!active) return;
+      const saved = snapshot.data()?.publicName;
+      setValue(typeof saved === 'string' ? saved : '');
+    }).catch(() => {
+      if (active) toast.error('Could not load your public nickname');
+    }).finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [uid]);
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    const publicName = value.trim();
+    if (publicName && !/^[\p{L}\p{N}_-]{2,24}$/u.test(publicName)) {
+      toast.error('Use 2–24 letters, numbers, underscores or hyphens.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await updateDoc(doc(db, COLLECTIONS.LEADERBOARD, uid), { publicName });
+      setValue(publicName);
+      toast.success('Saved. Guest standings update on the next refresh.');
+    } catch {
+      toast.error('Could not save your nickname. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="mt-5 space-y-2">
+      <label htmlFor="public-name" className="text-sm text-cyan-200">Public leaderboard name</label>
+      <div className="flex gap-2">
+        <input id="public-name" className="cyber-input min-w-0 flex-1" disabled={busy}
+          value={value} onChange={e => setValue(e.target.value)} placeholder="Automatic nickname" />
+        <button className="cyber-button-outline px-3" disabled={busy}>Save</button>
+      </div>
+      <p className="text-xs text-gray-400">Anyone can see this name after the next leaderboard refresh. Leave blank for an automatic guest nickname.</p>
+    </form>
+  );
+}
 
 const Profile = () => {
   const { currentUser, logout, signInWithGoogleAuth, sendPasswordlessEmail, updateUsername, updateProfilePicture, isLoading, error } = useAuth();
@@ -268,39 +312,6 @@ const Profile = () => {
     fileInputRef.current?.click();
   };
 
-  // Add this function to manually sync user to leaderboard
-  const syncUserToLeaderboard = async () => {
-    try {
-      if (!currentUser) {
-        toast.error('You must be signed in to sync your data');
-        return;
-      }
-      
-      toast.info('Syncing your profile to leaderboard...');
-      
-      // Get current user data
-      const userData = await getUserData();
-      if (!userData) {
-        toast.error('Could not find your user data');
-        return;
-      }
-      
-      // Manually update leaderboard entry
-      await updateLeaderboardEntry(userData);
-      toast.success('Your profile has been synced to the leaderboard!');
-      
-      // For debug: log leaderboard entry
-      const leaderboardData = await getGlobalLeaderboard(15);
-      console.log('Leaderboard entries after sync:', leaderboardData);
-      
-      return true;
-    } catch (error) {
-      console.error('Error syncing user to leaderboard:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to sync profile to leaderboard');
-      return false;
-    }
-  };
-
   // Handle hard reset of user progress
   const hardResetUserProgress = async () => {
     if (!currentUser) return;
@@ -512,6 +523,7 @@ const Profile = () => {
                 <div className="text-gray-400 text-sm text-center mt-2">
                   {currentUser.email}
                 </div>
+                <PublicNickname key={currentUser.id} uid={currentUser.id} />
                 
                 <button
                   onClick={handleLogout}
@@ -520,51 +532,6 @@ const Profile = () => {
                   <LogOut className="h-3.5 w-3.5 mr-1.5" /> Sign Out
                 </button>
               </div>
-              
-              {/* Add Developer/Debug Tools Section - Only visible in development */}
-              {currentUser && process.env.NODE_ENV === 'development' && (
-                <div className="mt-8 border-t border-gray-800 pt-6">
-                  <h3 className="text-lg font-semibold mb-3 text-gray-300">Developer Tools</h3>
-                  <p className="text-sm text-gray-400 mb-3">These tools help troubleshoot data issues</p>
-                  
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={async () => {
-                        const hasData = await checkLeaderboardData();
-                        if (!hasData) {
-                          toast.error('No leaderboard data found. Try adding test data.');
-                        } else {
-                          toast.success('Leaderboard data exists. Check console for details.');
-                        }
-                      }}
-                      className="cyber-button-small bg-orange-900/20 text-orange-400 border-orange-800"
-                    >
-                      Check Leaderboard Data
-                    </button>
-                    
-                    <button
-                      onClick={async () => {
-                        const success = await addTestLeaderboardEntries();
-                        if (success) {
-                          toast.success('Test data added to leaderboard. Try viewing the leaderboard now.');
-                        }
-                      }}
-                      className="cyber-button-small bg-blue-900/20 text-blue-400 border-blue-800"
-                    >
-                      Add Test Leaderboard Data
-                    </button>
-                  </div>
-                  <button
-                    onClick={async () => {
-                      await syncUserToLeaderboard();
-                    }}
-                    className="p-2 cyber-button-outline text-sm w-full mb-2"
-                  >
-                    Sync Me to Leaderboard
-                  </button>
-                  <p className="text-xs text-gray-500 mt-2">Note: These functions are for development purposes only</p>
-                </div>
-              )}
               
               {/* Activity Heatmap */}
               <ActivityHeatmap />

@@ -131,9 +131,6 @@ export const updateLeaderboardEntry = async (userData: FirestoreUser) => {
   try {
     const { uid, displayName, photoURL, stats } = userData;
     
-    // Log the process for debugging
-    console.log('Updating leaderboard entry for user:', uid, displayName);
-    
     // Ensure we have the minimum required data
     if (!uid) {
       console.error('Cannot update leaderboard: Missing user ID');
@@ -153,11 +150,8 @@ export const updateLeaderboardEntry = async (userData: FirestoreUser) => {
       lastUpdated: Date.now()
     };
 
-    // Log the entry we're about to save
-    console.log('Saving leaderboard entry:', leaderboardEntry);
-
     const leaderboardRef = doc(db, COLLECTIONS.LEADERBOARD, uid);
-    await setDoc(leaderboardRef, leaderboardEntry);
+    await setDoc(leaderboardRef, leaderboardEntry, { merge: true });
     
     console.log('Leaderboard entry updated successfully');
     

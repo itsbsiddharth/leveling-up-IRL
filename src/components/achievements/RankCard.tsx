@@ -1,6 +1,5 @@
 import React, { useState, memo, useCallback } from 'react';
 import { Rank } from '@/utils/ranks';
-import { useGame } from '@/context/GameContext';
 import { Lock, CheckCircle, ChevronDown, ChevronUp, Trophy, Heart } from 'lucide-react';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { m } from 'framer-motion';
@@ -89,7 +88,16 @@ const RankCard = memo(({ rank, isUnlocked, isActive, progress = 0 }: RankCardPro
       } ${getColorScheme()}`}
     >
       <div 
-        className="p-4 cursor-pointer"
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggleExpanded();
+          }
+        }}
+        className="p-4 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-300"
         onClick={toggleExpanded}
       >
         <div className="flex justify-between items-start">
@@ -128,7 +136,7 @@ const RankCard = memo(({ rank, isUnlocked, isActive, progress = 0 }: RankCardPro
         {isActive && progress < 100 && (
           <div className="mt-3">
             <div className="flex justify-between text-xs text-gray-400 mb-1">
-              <span>Progress to next rank</span>
+              <span>{rank.id === 's-rank' ? 'Progress to next level' : 'Progress to next rank'}</span>
               <span>{progress}%</span>
             </div>
             <ProgressBar 

@@ -30,6 +30,7 @@ export interface UserStats {
 }
 
 export interface LeaderboardEntry {
+  publicName?: string;
   uid: string;
   displayName: string | null;
   photoURL: string | null;

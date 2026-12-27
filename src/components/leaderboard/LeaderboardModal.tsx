@@ -22,9 +22,12 @@ export default function LeaderboardModal({ userRanking, ...tableProps }: Leaderb
               <X className="h-5 w-5" />
             </Dialog.Close>
           </div>
-          <div tabIndex={0} role="region" aria-label="Leaderboard results" className="min-h-0 overflow-y-auto overscroll-contain">
+          <div tabIndex={0} role="region" aria-label="Leaderboard results" className="min-h-0 overflow-y-auto overscroll-contain scrollbar-none">
             <Dialog.Description className="mb-2 text-gray-400 text-sm">
-              {tableProps.currentUserId ? 'See how you rank among other hunters' : 'Public standings use anonymous hunter names.'}
+              {tableProps.currentUserId ? 'See how you rank among other hunters' : 'Top 15 by XP · Public nicknames'}
+              {!tableProps.currentUserId && !!tableProps.entries[0]?.lastUpdated && (
+                <> Updated {new Date(tableProps.entries[0].lastUpdated).toLocaleDateString()}.</>
+              )}
             </Dialog.Description>
             {userRanking && userRanking.rank > 0 && (
               <p className="mb-2 text-sm text-cyber-blue">

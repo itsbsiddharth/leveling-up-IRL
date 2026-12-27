@@ -1,6 +1,10 @@
 import { collection, query, orderBy, limit, getDocs, getDoc, doc } from 'firebase/firestore';
+import { getCurrentRank, levelWithinRank } from '../utils/ranks';
 import { db, auth } from '../firebase';
 import { COLLECTIONS, LeaderboardEntry } from './schema';
+
+const isRanked = (id: string, xp: number) =>
+  !/^test-user-[123]$/.test(id) && Number.isSafeInteger(xp) && xp >= 0;
 
 // Get global leaderboard (top users by XP)
 export const getGlobalLeaderboard = async (limitCount = 100): Promise<LeaderboardEntry[]> => {
@@ -15,12 +19,25 @@ export const getGlobalLeaderboard = async (limitCount = 100): Promise<Leaderboar
     const leaderboardQuery = query(
       collection(db, COLLECTIONS.LEADERBOARD),
       orderBy('xp', 'desc'),
-      limit(limitCount)
+      limit(limitCount + 4)
     );
     
     const snapshot = await getDocs(leaderboardQuery);
     
-    return snapshot.docs.map(doc => doc.data() as LeaderboardEntry);
+    // Older entries can be missing their level or have a stale rank.
+    return snapshot.docs.flatMap(doc => {
+      const data = doc.data() as LeaderboardEntry;
+      if (!isRanked(doc.id, data.xp)) return [];
+      return [{
+        ...data,
+        displayName: typeof data.publicName === 'string' && data.publicName.trim()
+          ? data.publicName : data.displayName,
+        uid: doc.id,
+        streak: Number.isSafeInteger(data.streak) && data.streak >= 0 ? data.streak : 0,
+        rank: getCurrentRank(data.xp).id,
+        level: levelWithinRank(data.xp),
+      }];
+    }).slice(0, limitCount);
   } catch (error) {
     console.error('Error getting global leaderboard:', error);
     throw error;
@@ -65,18 +82,11 @@ export const getCurrentUserRanking = async (): Promise<{ rank: number, totalUser
     
     const higherXPSnapshot = await getDocs(higherXPQuery);
     
-    // Find user's position in the sorted list
-    let userRank = -1;
-    
-    higherXPSnapshot.docs.forEach((doc, index) => {
-      if (doc.id === user.uid) {
-        userRank = index + 1;
-      }
-    });
-    
-    return { 
-      rank: userRank,
-      totalUsers: higherXPSnapshot.size
+    const ranked = higherXPSnapshot.docs.filter(doc => isRanked(doc.id, doc.data().xp));
+    const index = ranked.findIndex(doc => doc.id === user.uid);
+    return {
+      rank: index < 0 ? -1 : index + 1,
+      totalUsers: ranked.length
     };
   } catch (error) {
     console.error('Error getting current user ranking:', error);

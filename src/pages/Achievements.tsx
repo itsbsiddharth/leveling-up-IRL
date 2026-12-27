@@ -109,9 +109,11 @@ const Achievements = memo(() => {
     setLeaderboardError(undefined);
     setUserRanking(null);
     setIsLoadingLeaderboard(true);
-    const request = currentUser ? getGlobalLeaderboard(15) : getPublicRankings();
+    const controller = new AbortController();
+    const request = currentUser ? getGlobalLeaderboard(15) : getPublicRankings(controller.signal);
     const timeout = window.setTimeout(() => {
       active = false;
+      controller.abort();
       setIsLoadingLeaderboard(false);
       setLeaderboardError('Rankings are taking too long to load. Reopen to retry.');
     }, 8000);
@@ -119,7 +121,8 @@ const Achievements = memo(() => {
       if (!active) return;
       setLeaderboardEntries(entries.map((entry, index) => ({
         ...entry,
-        displayName: currentUser && entry.uid === currentUser.id ? 'You' : 'Hunter ' + (index + 1),
+        displayName: typeof entry.displayName === 'string' && !entry.displayName.includes('@')
+          ? entry.displayName : 'Hunter ' + (index + 1),
         photoURL: null,
       })));
       if (currentUser) {
@@ -137,6 +140,7 @@ const Achievements = memo(() => {
     });
     return () => {
       active = false;
+      controller.abort();
       window.clearTimeout(timeout);
     };
   }, [showLeaderboard, currentUser]);
@@ -162,8 +166,8 @@ const Achievements = memo(() => {
   return (
     <PageTransition>
       <div className="min-h-screen pb-20">
-        <div className="max-w-md mx-auto relative flex h-[calc(100dvh-6rem)] min-h-[26rem] flex-col">
-          <div className="bg-black pt-4 pb-2 px-4">
+        <div className="max-w-xl mx-auto relative flex h-[calc(100dvh-6rem)] min-h-[26rem] flex-col">
+          <div className="pt-4 pb-2 px-4">
             <div className="flex flex-wrap gap-2 justify-between items-center mb-1">
               <h1 className="text-xl sm:text-3xl font-bold cyber-text-glow text-cyber-blue">
                 Hunter Ranks
@@ -214,7 +218,10 @@ const Achievements = memo(() => {
           {/* Main scroll container - optimized for all zoom levels */}
           <div 
             ref={scrollContainerRef}
-            className="relative min-h-0 flex-1 px-4 overflow-y-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Hunter ranks"
+            className="relative min-h-0 flex-1 px-4 overflow-y-auto scrollbar-none"
           >
             {/* Flex container to ensure proper positioning */}
             <div className="flex flex-col min-h-full">

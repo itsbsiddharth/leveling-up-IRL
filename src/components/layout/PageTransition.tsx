@@ -26,45 +26,14 @@ const pageTransition = {
 
 // Memoize component to prevent unnecessary re-renders
 const PageTransition = memo(({ children }: PageTransitionProps) => {
-  try {
-    return (
-      // LazyMotion with domAnimation for better performance
-      <LazyMotion features={domAnimation} strict>
-        <m.div
-          initial="initial"
-          animate="in"
-          exit="out"
-          variants={pageVariants}
-          transition={pageTransition}
-          className="w-full min-h-screen"
-          // Enhanced hardware acceleration and browser optimizations
-          style={{ 
-            willChange: 'opacity',
-            backgroundColor: 'rgba(0, 0, 0, 0.4)', // Lighter background
-            backdropFilter: 'blur(2px)', // Reduced blur effect
-          }}
-        >
-          {children}
-        </m.div>
-      </LazyMotion>
-    );
-  } catch (error) {
-    console.error("PageTransition error:", error);
-    // Fallback rendering without animations if there's an error
-    return (
-      <div 
-        className="w-full min-h-screen"
-        style={{
-          backgroundColor: 'rgba(0, 0, 0, 0.4)',
-          backdropFilter: 'blur(2px)'
-        }}
-      >
+  return (
+    <LazyMotion features={domAnimation} strict>
+      <m.main className="workspace" initial="initial" animate="in" exit="out"
+        variants={pageVariants} transition={pageTransition}>
         {children}
-      </div>
-    );
-  }
+      </m.main>
+    </LazyMotion>
+  );
 });
-
-PageTransition.displayName = 'PageTransition';
 
 export default PageTransition;

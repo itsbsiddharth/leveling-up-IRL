@@ -31,13 +31,13 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   if (!currentUserId && !entries.length) {
     return (
       <div className="space-y-3 py-2">
-        <p role="status" className="text-sm text-slate-300">
+        <p role={error ? "alert" : "status"} className="rounded-lg bg-slate-800/60 p-3 text-sm text-slate-300">
           {error || 'No public scores have been published yet.'}
         </p>
         <h3 className="font-semibold text-white">Rank requirements</h3>
         <ol className="divide-y divide-white/10">
           {ranks.slice().reverse().map(rank => (
-            <li key={rank.id} className="flex flex-wrap justify-between gap-2 py-2">
+            <li key={rank.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
               <span>{rank.title}</span>
               <span className="font-mono text-cyan-200">{rank.xpRequired.toLocaleString()} XP</span>
             </li>
@@ -75,15 +75,15 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         <col className="w-14" />
         <col />
         <col className="w-[32%]" />
-        <col className="w-24" />
+        <col className="w-28" />
         <col className="w-24" />
       </colgroup>
       <thead className="sr-only md:not-sr-only">
         <tr className="border-b border-gray-800">
-          <th scope="col" className="py-2 px-3 text-left text-xs text-gray-400">Rank</th>
+          <th scope="col" className="py-2 px-3 text-left text-xs text-gray-400">#</th>
           <th scope="col" className="py-2 px-3 text-left text-xs text-gray-400">Hunter</th>
           <th scope="col" className="py-2 px-3 text-right text-xs text-gray-400">XP</th>
-          <th scope="col" className="py-2 px-3 text-right text-xs text-gray-400">Level</th>
+          <th scope="col" className="py-2 px-3 text-right text-xs text-gray-400">Rank / Lv.</th>
           <th scope="col" className="py-2 px-3 text-right text-xs text-gray-400">Streak</th>
         </tr>
       </thead>
@@ -136,18 +136,18 @@ const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               <td role="cell" className="md:px-3 md:py-3 md:text-right">
                 <div className="flex items-center md:justify-end">
                   <span className={`px-2 py-0.5 rounded text-xs ${
-                    entry.rank === 's-rank' ? 'bg-cyber-red/20 text-cyber-red' :
-                    entry.rank === 'a-rank' || entry.rank === 'b-rank' ? 'bg-cyber-purple/20 text-cyber-purple' :
-                    'bg-cyber-blue/20 text-cyber-blue'
+                    entry.rank === 's-rank' ? 'bg-rose-500/15 text-rose-200' :
+                    entry.rank === 'a-rank' || entry.rank === 'b-rank' ? 'bg-violet-500/20 text-violet-200' :
+                    'bg-cyan-400/15 text-cyan-200'
                   }`}>
-                    <span className="md:hidden">Level </span>{entry.rank.toUpperCase().replace('-RANK', '')} · {entry.level}
+                    {entry.rank.toUpperCase().replace('-RANK', '')} &middot; Lv. {entry.level}
                   </span>
                 </div>
               </td>
               <td role="cell" className="text-right md:px-3 md:py-3">
                 <div className="flex items-center justify-end">
                   <Flame className="h-3 w-3 shrink-0 mr-1 text-yellow-400" />
-                  <span>{entry.streak}<span className="md:hidden"> streak</span></span>
+                  <span>{entry.streak}<span className="md:hidden">{entry.streak === 1 ? ' day' : ' days'}</span></span>
                 </div>
               </td>
             </tr>

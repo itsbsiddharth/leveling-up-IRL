@@ -306,7 +306,7 @@ function QuestList({ storageKey }: { storageKey?: string }) {
               
               <button 
                 onClick={() => toggleQuestExpand(quest.id)} 
-                className="text-gray-400 hover:text-white transition-colors"
+                aria-expanded={isExpanded} className="p-2 text-gray-400 hover:text-white transition-colors"
                 aria-label={isExpanded ? "Collapse details" : "Expand details"}
               >
                 {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -483,7 +483,7 @@ function QuestList({ storageKey }: { storageKey?: string }) {
   return (
     <PageTransition>
       <div className="container max-w-xl mx-auto p-4 pb-28">
-        <h1 className="text-2xl font-bold mb-6 text-center cyber-text-glow">DAILY QUESTS</h1>
+        <h1 className="text-2xl font-bold mb-6 text-center cyber-text-glow">Daily Quests</h1>
         
         {/* Quest input */}
         <div className="mb-6">
@@ -492,7 +492,7 @@ function QuestList({ storageKey }: { storageKey?: string }) {
               type="text"
               value={newQuestTitle}
               onChange={(e) => setNewQuestTitle(e.target.value)}
-              placeholder="Add a quest..."
+              aria-label="New quest" placeholder="Add a quest..."
               className="cyber-input mr-2"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
