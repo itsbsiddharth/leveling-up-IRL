@@ -1,245 +1,177 @@
-# Grind IRL: Project Analysis Report
+# Grind IRL
 
-## Project Overview
-Grind IRL is a gamified productivity application designed to help users track and improve their real-life productivity by turning everyday tasks into an RPG-like experience. The app transforms mundane productivity tracking into an engaging game, where users can earn experience points (XP), level up, maintain their health points (HP), and complete quests by engaging in productive activities in real life.
+I wanted my study timer to feel a little more like a game. Finish a study session or a workout and you earn XP. Log a distraction and you lose HP. Recovery brings it back.
 
-The app targets individuals seeking motivation to maintain productive habits and improve their productivity through gamification. Grind IRL solves the problem of motivation and engagement in productivity tracking by creating a fun, game-like experience that rewards consistent effort and provides visual feedback on progress.
+![Grind IRL](public/og-image.png)
 
-## Features and Functionality
+Start a timer or add a session manually. You can also set quests, keep a streak and compare ranks on the leaderboard.
 
-### Core Features
-- **Activity Tracking System**
-  - Timer for tracking four activity types:
-    - Intellectual activities (studying, reading, etc.)
-    - Physical activities (exercise, sports, etc.)
-    - Distractions (time spent unproductively)
-    - Recovery (rest, meditation, etc.)
-  - Manual activity logging
-  - High-quality activity tracking with XP bonuses
+## How it works
 
-- **Gamification Elements**
-  - XP system (experience points for productive activities)
-  - HP system (health points affected by activities)
-  - Level progression with ranks
-  - Streaks for consistent daily activity
-  - Visual feedback (popups for XP gain, level up, etc.)
+### XP and HP
 
-- **Quest System**
-  - Task management system styled as quests
-  - Categories aligned with activity types
-  - XP rewards for quest completion
-  - Due dates and notes for tasks
+| Activity | Effect |
+|---|---|
+| Intellectual / Physical | **+1 XP per minute**. +50% for high-quality sessions. +5 XP bonus at 30 min and another +5 at 60 min. |
+| Distractions | **−1 HP per 5 minutes**. Time beyond the first hour costs 50% more. Capped at 60 HP per session. |
+| Recovery | **+2 HP per minute**, capped at 60 HP per session. |
 
-- **Achievement System**
-  - Unlockable achievements for milestones
-  - Visual badges and rewards
+Sessions longer than 12 hours ask for confirmation before they are logged.
 
-- **User Profiles**
-  - Customizable user profiles
-  - Progress statistics
-  - Leaderboard rankings
+### Ranks
 
-- **Social Elements**
-  - Global leaderboard for competitive comparison
+| Rank | XP required |
+|---|---:|
+| E-Rank Hunter | 0 |
+| D-Rank Hunter | 500 |
+| C-Rank Hunter | 1,500 |
+| B-Rank Hunter | 3,500 |
+| A-Rank Hunter | 7,000 |
+| S-Rank Hunter | 15,000 |
 
-### User Journeys
-- **New User Flow**
-  - Sign up/login via Google or passwordless email
-  - Introduction to the app's game mechanics
-  - Profile setup
+S-Rank is split into levels of 2,000 XP. After S-Rank Level 5, every additional level costs 1,000 XP, with no cap.
 
-- **Daily Usage Flow**
-  - Track productive activities using the timer
-  - Log completed activities
-  - View progress on the dashboard
-  - Complete quests and earn achievements
+## Getting started
 
-- **Progress Review Flow**
-  - View statistics and progress over time
-  - Check leaderboard position
-  - Review and plan new quests
+### Prerequisites
 
-## Technical Stack
+- Node.js 18 or later
+- A [Firebase](https://firebase.google.com) project with **Authentication** (Google and Email link providers) and **Cloud Firestore** enabled
 
-### Frontend
-- **Framework:** React (using React 18)
-- **Build Tool:** Vite
-- **Language:** TypeScript
-- **UI Components:** shadcn-ui (based on Radix UI)
-- **Styling:** Tailwind CSS with custom "cyber" theme
-- **State Management:** React Context API
-- **Animation:** Framer Motion
-- **Form Handling:** React Hook Form with Zod validation
-- **Routing:** React Router DOM
+### Installation
 
-### Backend & Services
-- **Firebase:**
-  - Authentication
-  - Firestore (database)
-  - Storage (for profile pictures)
-- **Supabase:** Additional backend services
-
-### Additional Libraries
-- **TanStack Query:** Data fetching and cache management
-- **Howler:** Audio handling
-- **Lucide React:** Icon system
-- **date-fns:** Date manipulation
-- **Canvas Confetti:** Visual effects for achievements
-- **React Draggable/Resizable:** UI interaction components
-
-*This stack was chosen to create a modern, responsive application with strong typing support. Firebase provides a comprehensive backend solution that handles authentication, data storage, and file storage without requiring a custom server implementation.*
-
-## Database and Data Management
-
-### Database Architecture
-Grind IRL uses Firebase Firestore, a NoSQL document database, for data storage. The database is structured into several key collections:
-- **users:** Contains detailed user information
-  - **Document ID:** User's UID
-  - **Fields:** Personal information, settings, and statistics
-- **leaderboard:** Stores leaderboard entries
-  - **Document ID:** User's UID
-  - **Fields:** Simplified user data for leaderboard display (name, XP, rank, etc.)
-
-### Data Models
-- **User Model:**
-  - Authentication info (managed by Firebase Auth)
-  - Profile data (name, email, photo URL)
-  - Game statistics (XP, HP, streak, etc.)
-  - Activity history
-  - Quests
-  - Achievements
-
-- **Activity Model:**
-  - Type (intellectual, physical, distractions, recovery)
-  - Duration (minutes)
-  - Timestamp
-  - XP gained / HP lost or gained
-  - Quality flag
-
-- **Quest Model:**
-  - Title
-  - Category
-  - XP value
-  - Completion status
-  - Due date
-  - Notes
-
-### Data Flow
-- User actions are processed through the game context.
-- Changes are synced to local state.
-- Data is persisted to Firestore.
-- User-visible stats are updated in the leaderboard collection.
-
-### Security
-- Firestore security rules ensure users can only access their own data.
-- Storage rules allow users to upload only their own profile pictures.
-- Public data (leaderboard) is read-only for other users.
-
-## Architecture and Code Structure
-
-### Codebase Structure
-/src: Main source code
-/components: UI components organized by feature/function
-/context: React Context providers (Auth, Game, Popup)
-/firebase: Firebase integration services
-/hooks: Custom React hooks
-/lib: Utility libraries and configurations
-/pages: Main application views/routes
-/utils: Helper functions and utilities
-
-### Key Architectural Patterns
-- **Context-based State Management:**
-  - **AuthContext:** Handles user authentication.
-  - **GameContext:** Manages game state and logic.
-  - **PopupContext:** Controls the notification system.
-
-- **Component Composition:**
-  - Uses composition patterns for reusable UI elements.
-  - Implements error boundaries for graceful failure handling.
-
-- **Custom Hooks:**
-  - Encapsulates complex logic and side effects.
-  - Promotes code reuse and separation of concerns.
-
-- **Service Modules:**
-  - **userService:** User data management.
-  - **leaderboardService:** Leaderboard functionality.
-  - Firebase integration services.
-
-### Third-Party Integrations
-- **Firebase Authentication:**
-  - Google sign-in.
-  - Passwordless email authentication.
-- **Firebase Firestore:**
-  - Document-based data storage.
-  - Real-time data syncing.
-- **Firebase Storage:**
-  - Profile picture storage.
-
-## Development and Deployment
-
-### Development Workflow
-- Local development using Vite development server.
-- TypeScript type-checking.
-- ESLint for code quality.
-- Version control via Git.
-
-### Deployment
-- Built with Vite build tools.
-- Firebase Hosting as the primary deployment target.
-- Netlify as an alternative deployment option (configured with `netlify.toml`).
-- Mobile support through Capacitor for Android.
-
-### Testing
-- Error boundaries for component testing.
-- Debug tools in the development environment.
-- Manual testing flows outlined in documentation.
-
-### Performance Considerations
-- Lazy loading of non-critical components.
-- Optimized React Query caching.
-- Component-level error boundaries.
-- Suspense for code-splitting.
-
-## Impact and Value Proposition
-
-### User Benefits
-- Increased motivation for productive activities.
-- Visual progress tracking and feedback.
-- Game-like experience makes productivity tracking enjoyable.
-- Social comparison through leaderboards adds a competitive edge.
-
-### Unique Selling Points
-- **Gamification of Real-Life Activities:** Transforms mundane tasks into rewarding game mechanics.
-- **Balanced Activity System:** Tracks both productive activities and distractions.
-- **Visually Engaging Interface:** Cyberpunk-inspired design with animations and visual feedback.
-- **Mobile-First Design:** Optimized for both desktop and mobile platforms.
-- **Quest System:** Integrates task management with gamification.
-
-### Competitive Advantages
-- More engaging than traditional productivity trackers.
-- Deeper gamification than most habit trackers.
-- Focus on both promoting positive activities and managing distractions.
-- Balanced approach between solo progression and social comparison.
-
-## Conclusion
-Grind IRL represents a modern approach to productivity tracking by deeply integrating game mechanics with real-life activities. The application leverages a modern tech stack—Firebase for a scalable backend, and React with TypeScript for a responsive, type-safe frontend—to deliver a seamless user experience.
-
-The design prioritizes user engagement, visual feedback, and a balanced approach to productivity that acknowledges both work and recovery periods. Grind IRL transforms the mundane task of tracking productivity into an engaging, rewarding experience that motivates users to build and maintain productive habits.
-
-
-```
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```bash
+git clone https://github.com/itsbsiddharth/leveling-up-IRL.git
+cd leveling-up-IRL
+npm install
 ```
 
+### Configuration
 
+Create a `.env.local` file in the project root with your Firebase web app config:
+
+```bash
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+VITE_FIREBASE_MEASUREMENT_ID=
+```
+
+Then publish the contents of [`firestore.rules`](firestore.rules) under **Firebase Console → Firestore Database → Rules**.
+
+See [`FIREBASE_SETUP.md`](FIREBASE_SETUP.md) for a step-by-step Firebase walkthrough.
+
+### Run
+
+```bash
+npm run dev        # start the dev server at http://localhost:8080
+npm run build      # production build to dist/
+npm run preview    # serve the production build locally
+npm run lint       # lint with ESLint
+```
+
+## Architecture
+
+### Tech stack
+
+| Layer | Technology |
+|---|---|
+| UI | React 18, TypeScript, Tailwind CSS, shadcn/ui (Radix UI), Framer Motion |
+| State | React Context (`AuthContext`, `GameContext`, `PopupContext`), TanStack Query |
+| Routing | React Router |
+| Backend | Firebase Authentication, Cloud Firestore, Cloud Functions |
+| Audio | Howler.js |
+| Build | Vite |
+
+### Project structure
+
+```
+src/
+├── components/     UI components, grouped by feature
+│   ├── achievements/
+│   ├── dashboard/
+│   ├── layout/
+│   ├── leaderboard/
+│   ├── popups/
+│   ├── profile/
+│   ├── timer/
+│   └── ui/
+├── context/        Auth, game-state and popup providers
+├── firebase/       User and leaderboard services, schema
+├── hooks/          Custom React hooks
+├── pages/          Routes: Index, Timer, Quests, Achievements, Profile
+└── utils/          Rank maths, activity summaries, popup helpers
+functions/          Firebase Cloud Functions
+public/             Static assets: images, sounds, music
+```
+
+### Data model
+
+| Collection | Contents | Access |
+|---|---|---|
+| `users/{uid}` | Profile, settings and game stats (XP, HP, streak) | Owner only |
+| `users/{uid}/userActivities` | Logged sessions: type, minutes, XP/HP change, quality flag | Owner only |
+| `users/{uid}/userQuests` | Quests: title, category, XP value, due date, notes | Owner only |
+| `users/{uid}/userAchievements` | Unlocked achievements | Owner only |
+| `leaderboard/{uid}` | Public summary: name, XP, rank | Signed-in users read; owner writes |
+
+Access is enforced by [`firestore.rules`](firestore.rules).
+
+### Cloud Functions
+
+| Function | Schedule | Purpose |
+|---|---|---|
+| `updateLeaderboard` | Every 30 minutes | Rebuilds leaderboard entries from user stats |
+| `resetDailyQuests` | Daily, 00:00 | Resets daily quests |
+| `awardStreakBonuses` | Daily, 01:00 | Grants streak rewards |
+
+## Deployment
+
+The app is a static single-page build and deploys to any static host. A Netlify configuration with SPA
+redirects is included in [`netlify.toml`](netlify.toml):
+
+```bash
+npm run build      # outputs to dist/
+```
+
+Deploy the Cloud Functions separately:
+
+```bash
+firebase deploy --only functions
+```
+
+Remember to add your production domain under **Firebase Console → Authentication → Settings → Authorized domains**.
+
+## Documentation
+
+| Document | Topic |
+|---|---|
+| [`FIREBASE_SETUP.md`](FIREBASE_SETUP.md) | Firebase project setup |
+| [`BACKGROUND_FEATURE.md`](BACKGROUND_FEATURE.md) | Animated background system |
+| [`MEDIA_REQUIREMENTS.md`](MEDIA_REQUIREMENTS.md) | Image, sound and music assets |
+| [`MOBILE_IMPROVEMENTS.md`](MOBILE_IMPROVEMENTS.md) | Mobile layout work |
+| [`MOBILE_FIXES.md`](MOBILE_FIXES.md) | Mobile bug fixes |
+
+## Contributing
+
+Issues and pull requests are welcome. For larger changes, please open an issue first to discuss what you would like to change.
+
+1. Fork the repository
+2. Create a branch: `git checkout -b feature/your-feature`
+3. Commit your changes: `git commit -m "Add your feature"`
+4. Push and open a pull request
+
+## Acknowledgements
+
+Inspired by the "System" and hunter ranks of the *Solo Leveling* series. This is an independent fan project and is
+not affiliated with or endorsed by the rights holders. Music and other third-party media in `public/` remain the
+property of their respective owners.
+
+---
+
+<div align="center">
+Built by <a href="https://bsid.dev">Siddharth</a>
+</div>
