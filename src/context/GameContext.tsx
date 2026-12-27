@@ -4,7 +4,8 @@ import { auth } from '../firebase';
 import { getUserData, updateUserStats, migrateLocalDataToFirestore } from '../firebase/userService';
 import { FirestoreUser, UserStats } from '../firebase/schema';
 import { usePopup } from './PopupContext';
-import { showXpGainPopup, showHpChangePopup, showLevelUpPopup, showQuestCompletePopup, showErrorPopup, showSuccessPopup, showInfoPopup } from '@/utils/popupUtils';
+import { useAuth } from './AuthContext';
+import { showSuccessPopup, showInfoPopup, showErrorPopup as notifyLoadError } from '@/utils/popupUtils';
 
 export type ActivityType = 'intellectual' | 'physical' | 'distractions' | 'recovery';
 
@@ -106,8 +107,23 @@ const GameContext = createContext<GameContextType>({
 export const useGame = () => useContext(GameContext);
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Game state
-  const [stats, setStats] = useState<GameStats>({
+  const { currentUser } = useAuth();
+  const userId = currentUser?.id;
+  return <GameSession key={userId ? 'user:' + userId : 'guest'} userId={userId}>{children}</GameSession>;
+};
+
+function GameSession({ children, userId }: { children: React.ReactNode; userId?: string }) {
+  const [guest] = useState(() => {
+    if (userId) return null;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('grindirl:guest:progress') ?? 'null');
+      if (saved && Array.isArray(saved.activities) && ['xp', 'hp', 'streak', 'maxStreak'].every(
+        field => Number.isFinite(saved.stats?.[field])
+      )) return saved as { stats: GameStats; activities: Activity[] };
+    } catch { /* Storage can be disabled in private browsing. */ }
+    return null;
+  });
+  const [stats, setStats] = useState<GameStats>(guest?.stats ?? {
     xp: 0,
     hp: 100,
     streak: 0,
@@ -115,7 +131,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     lastActive: null,
   });
   
-  const [activities, setActivities] = useState<Activity[]>([]);
+  const [activities, setActivities] = useState<Activity[]>(guest?.activities ?? []);
+
+  useEffect(() => {
+    if (userId) return;
+    try {
+      sessionStorage.setItem('grindirl:guest:progress', JSON.stringify({ stats, activities }));
+    } catch { /* Keep the current game usable in memory. */ }
+  }, [userId, stats, activities]);
   
   // Access popup context
   const { showXpChangePopup, showHpChangePopup, showLevelUpPopup, showQuestCompletePopup, showErrorPopup } = usePopup();
@@ -138,50 +161,29 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isHighQuality: false
   });
   
-  // Check for Firebase user and load data from Firestore
+  // The auth provider owns the observer. Discard late reads from a prior session.
   useEffect(() => {
-    const loadUserData = async () => {
-      if (auth.currentUser && !isFirebaseInitialized) {
-        try {
-          const userData = await getUserData();
-          
-          if (userData && userData.stats) {
-            setStats({
-              xp: userData.stats.xp || 0,
-              hp: userData.stats.hp || 100,
-              streak: userData.stats.streak || 0,
-              maxStreak: userData.stats.maxStreak || 0,
-              lastActive: userData.lastActive ? new Date(userData.lastActive).toISOString().split('T')[0] : null,
-            });
-            
-            // Load activities if available
-            if (userData.activities && Array.isArray(userData.activities)) {
-              setActivities(userData.activities);
-            }
-          }
-          
-          setIsFirebaseInitialized(true);
-        } catch (error) {
-          console.error("Error loading user data:", error);
-        }
+    if (!userId || auth.currentUser?.uid !== userId) return;
+    let active = true;
+    getUserData().then(userData => {
+      if (!active || auth.currentUser?.uid !== userId) return;
+      if (userData?.stats) {
+        setStats({
+          xp: userData.stats.xp ?? 0,
+          hp: userData.stats.hp ?? 100,
+          streak: userData.stats.streak ?? 0,
+          maxStreak: userData.stats.maxStreak ?? 0,
+          lastActive: userData.lastActive ? new Date(userData.lastActive).toISOString().split('T')[0] : null,
+        });
+        if (Array.isArray(userData.activities)) setActivities(userData.activities);
       }
-    };
-    
-    loadUserData();
-    
-    // Listen for auth state changes
-    const unsubscribe = auth.onAuthStateChanged((user) => {
-      if (user) {
-        loadUserData();
-      } else {
-        // Reset to default state if logged out
-        setIsFirebaseInitialized(false);
-      }
+      setIsFirebaseInitialized(true);
+    }).catch(() => {
+      if (active) notifyLoadError('Could not load your progress. Refresh to try again.');
     });
-    
-    return () => unsubscribe();
-  }, []);
-  
+    return () => { active = false; };
+  }, [userId]);
+
   // Update streak when user logs activity on a new day
   const updateStreak = () => {
     const today = new Date().toISOString().split('T')[0];
@@ -348,12 +350,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     // Update Firestore
     const updateFirestoreStats = async () => {
-      if (!auth.currentUser) return;
+      if (!userId || auth.currentUser?.uid !== userId) return;
       
       try {
         // Get current stat totals
         const firestoreUser = await getUserData();
-        if (!firestoreUser || !firestoreUser.stats) return;
+        if (auth.currentUser?.uid !== userId || !firestoreUser?.stats) return;
         
         const statUpdates: Partial<UserStats> = {
           xp: updatedStats.xp,
@@ -477,12 +479,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     // Sync with Firestore
     const updateFirestoreStats = async () => {
-      if (!auth.currentUser) return;
+      if (!userId || auth.currentUser?.uid !== userId) return;
       
       try {
         // Get current stat totals for different activity types
         const firestoreUser = await getUserData();
-        if (!firestoreUser || !firestoreUser.stats) return;
+        if (auth.currentUser?.uid !== userId || !firestoreUser?.stats) return;
         
         const statUpdates: Partial<UserStats> = {
           xp: stats.xp + xpGained,
@@ -601,7 +603,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     
     // Update Firestore
-    if (auth.currentUser) {
+    if (userId && auth.currentUser?.uid === userId) {
       updateUserStats({ hp: Math.min(stats.hp + hpAmount, 100) }).catch(err => {
         console.error('Failed to update HP in Firestore:', err);
       });
@@ -625,7 +627,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     
     // Update Firestore
-    if (auth.currentUser) {
+    if (userId && auth.currentUser?.uid === userId) {
       updateUserStats({ 
         xp: stats.xp + xpValue,
         questsCompleted: 1  // Increment quests completed counter
@@ -647,7 +649,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       lastActive: null,
     });
     
-    // ... existing code ...
+    setActivities([]);
   };
   
   // Passive HP regeneration
@@ -684,7 +686,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
             
             // Also update Firestore
-            if (auth.currentUser) {
+            if (userId && auth.currentUser?.uid === userId) {
               updateUserStats({ hp: newHp }).catch(err => {
                 console.error('Failed to update HP in Firestore:', err);
               });
@@ -701,33 +703,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       return () => clearInterval(regenerationInterval);
     }
-  }, [isFirebaseInitialized, stats.hp, activities]);
-  
-  if (!isFirebaseInitialized) {
-    // Return a loading state or the default context
-    return (
-      <GameContext.Provider value={{
-        stats,
-        activities,
-        activeTimer,
-        logActivity,
-        startTimer,
-        pauseTimer,
-        resumeTimer,
-        resetTimer,
-        getXpForActivity,
-        getHpForWastedTime,
-        getHpForRecovery,
-        completeRecoveryChallenge,
-        confirmLongSession,
-        undoActivity,
-        completeQuest,
-        hardReset
-      }}>
-        {children}
-      </GameContext.Provider>
-    );
-  }
+  }, [isFirebaseInitialized, stats.hp, activities, userId]);
   
   return (
     <GameContext.Provider value={{

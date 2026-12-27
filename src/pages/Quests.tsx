@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useGame } from '@/context/GameContext';
 import PageTransition from '@/components/layout/PageTransition';
@@ -23,152 +23,68 @@ export interface Quest {
 }
 
 const STORAGE_KEY_PREFIX = 'grindirl-quests-';
-const LAST_CHECK_KEY_PREFIX = 'grindirl-quest-last-check-';
+
+function activeToday(quests: Quest[]) {
+  const today = format(new Date(), 'yyyy-MM-dd');
+  return quests.filter(quest => {
+    if (!quest.completed) return true;
+    const date = new Date(quest.completedAt || quest.dueDate);
+    return Number.isNaN(date.getTime()) || format(date, 'yyyy-MM-dd') === today;
+  });
+}
+
+function readQuests(key?: string) {
+  try {
+    const raw = key ? localStorage.getItem(key) : sessionStorage.getItem('grindirl:guest:quests');
+    const saved = JSON.parse(raw ?? '[]');
+    if (!Array.isArray(saved) || saved.some(q => typeof q?.title !== 'string')) {
+      throw new Error('Invalid quest list');
+    }
+    return { quests: activeToday(saved), writable: true };
+  } catch {
+    // Keep the original storage entry intact if it could not be read.
+    return { quests: [], writable: false };
+  }
+}
 
 const Quests = () => {
-  const { currentUser } = useAuth();
-  const { stats, completeQuest } = useGame();
-  const [quests, setQuests] = useState<Quest[]>([]);
+  const { currentUser, isLoading } = useAuth();
+  if (isLoading && !currentUser) return <p role="status" className="p-6 text-center">Loading quests...</p>;
+  const storageKey = currentUser ? STORAGE_KEY_PREFIX + currentUser.id : undefined;
+  return <QuestList key={storageKey ?? 'guest'} storageKey={storageKey} />;
+};
+
+function QuestList({ storageKey }: { storageKey?: string }) {
+  const { completeQuest } = useGame();
+  const [initial] = useState(() => readQuests(storageKey));
+  const [quests, setQuests] = useState<Quest[]>(initial.quests);
   const [newQuestTitle, setNewQuestTitle] = useState('');
   const [expandedQuestId, setExpandedQuestId] = useState<string | null>(null);
-  
-  // Reference to keep track of userId between renders
-  const userIdRef = useRef<string | null>(null);
-  
-  // Debugging state to track loading/saving status
-  const [debugStatus, setDebugStatus] = useState('');
-  
-  // Set up userId reference and load quests
+
   useEffect(() => {
-    console.log("Auth state changed, currentUser:", currentUser?.id);
-    
-    if (currentUser?.id) {
-      userIdRef.current = currentUser.id;
-      setDebugStatus('User authenticated, loading quests');
-      loadQuests();
-    } else {
-      setDebugStatus('No user available');
-    }
-  }, [currentUser]);
-  
-  // Load quests from localStorage
-  const loadQuests = () => {
+    if (!initial.writable || quests === initial.quests) return;
     try {
-      if (!userIdRef.current) {
-        console.error("Cannot load quests - no user ID available");
-        setDebugStatus('Failed to load - no user ID');
-        return;
-      }
-      
-      const userId = userIdRef.current;
-      const storageKey = `${STORAGE_KEY_PREFIX}${userId}`;
-      const savedQuestsStr = localStorage.getItem(storageKey);
-      
-      console.log('Loading quests for user:', userId);
-      console.log('Found saved quests data:', !!savedQuestsStr);
-      
-      if (savedQuestsStr) {
-        const savedQuests = JSON.parse(savedQuestsStr);
-        const today = new Date().toISOString().split('T')[0];
-        
-        // Filter quests - only keep incomplete ones or today's quests
-        const filteredQuests = savedQuests.filter((quest: Quest) => {
-          if (!quest.dueDate) return true; // Handle old data without dueDate
-          const questDate = quest.dueDate.split('T')[0];
-          return !quest.completed || questDate === today;
-        });
-        
-        console.log(`Loaded ${filteredQuests.length} quests`);
-        setQuests(filteredQuests);
-        
-        setDebugStatus(`Loaded ${filteredQuests.length} quests successfully`);
-      } else {
-        console.log('No saved quests found, starting with empty array');
-        setDebugStatus('No saved quests found');
-      }
-    } catch (error) {
-      console.error('Error loading quests:', error);
-      setDebugStatus(`Error loading: ${error}`);
-      showErrorPopup('Failed to load quests');
+      if (storageKey) localStorage.setItem(storageKey, JSON.stringify(quests));
+      else sessionStorage.setItem('grindirl:guest:quests', JSON.stringify(quests));
+    } catch {
+      showErrorPopup('Could not save quests on this device.');
     }
-  };
-  
-  // Save quests to localStorage
-  const saveQuests = (questsToSave: Quest[]) => {
-    try {
-      if (!userIdRef.current) {
-        console.error("Cannot save quests - no user ID available");
-        setDebugStatus('Failed to save - no user ID');
-        return;
-      }
-      
-      const userId = userIdRef.current;
-      const storageKey = `${STORAGE_KEY_PREFIX}${userId}`;
-      
-      // Save quests to localStorage
-      localStorage.setItem(storageKey, JSON.stringify(questsToSave));
-      console.log(`Saved ${questsToSave.length} quests to localStorage`);
-      setDebugStatus(`Saved ${questsToSave.length} quests`);
-    } catch (error) {
-      console.error('Error saving quests:', error);
-      setDebugStatus(`Error saving: ${error}`);
-      showErrorPopup('Failed to save quests');
-    }
-  };
-  
-  // Save quests whenever they change
+  }, [quests, storageKey, initial]);
+
   useEffect(() => {
-    console.log("Quests state changed, total quests:", quests.length);
-    if (quests.length > 0 || userIdRef.current) {
-      saveQuests(quests);
+    let timer: number;
+    function scheduleReset() {
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      timer = window.setTimeout(() => {
+        setQuests(activeToday);
+        scheduleReset();
+      }, midnight.getTime() - Date.now());
     }
-  }, [quests]);
-  
-  // Daily reset check
-  useEffect(() => {
-    if (!userIdRef.current) return;
-    
-    const checkNewDay = () => {
-      try {
-        const userId = userIdRef.current;
-        if (!userId) return;
-        
-        const lastCheckedKey = `${LAST_CHECK_KEY_PREFIX}${userId}`;
-        const lastCheckedDay = localStorage.getItem(lastCheckedKey);
-        const today = new Date().toISOString().split('T')[0];
-        
-        console.log('Daily check - Last checked:', lastCheckedDay, 'Today:', today);
-        
-        if (lastCheckedDay !== today) {
-          console.log('New day detected, clearing completed quests');
-          
-          // Only keep incomplete quests
-          setQuests(prev => {
-            const filteredQuests = prev.filter(quest => !quest.completed);
-            // Save immediately after filtering
-            saveQuests(filteredQuests);
-            return filteredQuests;
-          });
-          
-          // Update last check
-          localStorage.setItem(lastCheckedKey, today);
-        }
-      } catch (error) {
-        console.error('Error in daily reset check:', error);
-      }
-    };
-    
-    checkNewDay();
-    
-    // Set up check for midnight
-    const midnight = new Date();
-    midnight.setHours(24, 0, 0, 0);
-    const timeUntilMidnight = midnight.getTime() - new Date().getTime();
-    
-    const timer = setTimeout(checkNewDay, timeUntilMidnight);
-    return () => clearTimeout(timer);
-  }, [currentUser?.id]);
-  
+    scheduleReset();
+    return () => window.clearTimeout(timer);
+  }, []);
+
   // Get default category based on time of day
   const getDefaultCategory = (): QuestCategory => {
     const hour = new Date().getHours();
@@ -180,14 +96,9 @@ const Quests = () => {
   // Add a new quest
   const addQuest = () => {
     // Make sure there's actual text in the quest title
-    if (!newQuestTitle.trim()) {
-      console.log("Empty quest title, not adding");
-      return;
-    }
-    
+    if (!newQuestTitle.trim()) return;
+
     try {
-      console.log("Adding new quest:", newQuestTitle);
-      
       // Generate a unique ID
       const id = uuidv4();
       
@@ -359,11 +270,11 @@ const Quests = () => {
       >
         <div className="p-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center">
+            <div className="flex min-w-0 items-center">
               {!quest.completed ? (
                 <button 
                   onClick={() => handleCompleteQuest(quest.id)} 
-                  className="mr-3 h-5 w-5 rounded-md border border-gray-500 flex items-center justify-center hover:bg-gray-800 transition-colors"
+                  className="mr-3 h-5 w-5 shrink-0 rounded-md border border-gray-500 flex items-center justify-center hover:bg-gray-800 transition-colors"
                   aria-label="Complete quest"
                 >
                   <span className="sr-only">Complete</span>
@@ -374,9 +285,9 @@ const Quests = () => {
                 </div>
               )}
               
-              <div className="flex items-center">
+              <div className="flex min-w-0 items-center">
                 <span className="mr-2">{getCategoryIcon(quest.category)}</span>
-                <span className={quest.completed ? 'line-through text-gray-400' : 'text-white'}>{quest.title}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]"><span className={quest.completed ? 'line-through text-gray-400' : 'text-white'}>{quest.title}</span></span>
               </div>
             </div>
             
@@ -571,7 +482,7 @@ const Quests = () => {
   
   return (
     <PageTransition>
-      <div className="container max-w-xl mx-auto p-4">
+      <div className="container max-w-xl mx-auto p-4 pb-28">
         <h1 className="text-2xl font-bold mb-6 text-center cyber-text-glow">DAILY QUESTS</h1>
         
         {/* Quest input */}
@@ -599,8 +510,11 @@ const Quests = () => {
               <CirclePlus className="h-5 w-5" />
             </Button>
           </div>
-          {/* Debug status - comment out for production */}
-          {/* <div className="mt-2 text-xs text-gray-500">{debugStatus}</div> */}
+          {(!storageKey || !initial.writable) && (
+            <p className="mt-2 text-sm text-slate-300">
+              {!initial.writable ? 'Saved quests could not be read. Changes are temporary.' : 'Guest quests stay in this tab and are separate from your account.'}
+            </p>
+          )}
         </div>
         
         {/* Active quests */}
