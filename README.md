@@ -37,7 +37,7 @@ S-Rank is split into levels of 2,000 XP. After S-Rank Level 5, every additional 
 
 ### Prerequisites
 
-- Node.js 18 or later
+- Node.js 22 (22.12 or newer)
 - A [Firebase](https://firebase.google.com) project with **Authentication** (Google and Email link providers) and **Cloud Firestore** enabled
 
 ### Installation
@@ -45,12 +45,14 @@ S-Rank is split into levels of 2,000 XP. After S-Rank Level 5, every additional 
 ```bash
 git clone https://github.com/itsbsiddharth/leveling-up-IRL.git
 cd leveling-up-IRL
-npm install
+npm ci
 ```
 
 ### Configuration
 
-Create a `.env.local` file in the project root with your Firebase web app config:
+Copy `.env.example` to `.env.local` and fill in your own Firebase web settings. Keep OAuth client secrets and service account keys out of the app. Vite publishes every `VITE_` value used by the browser.
+
+The production build uses the public web settings in `.env.production`. For a separate deployment, set all seven variables in the build environment on your host.
 
 ```bash
 VITE_FIREBASE_API_KEY=
